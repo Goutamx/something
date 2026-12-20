@@ -1,44 +1,25 @@
+// ============================================================================
+// StudyLeague — Firestore Security Rules
+//
+// Deploy this file in Firebase Console → Firestore Database → Rules.
+// Member rows are intentionally public only inside a league, and their schema
+// contains only consented profile/progress/presence fields. Local study data,
+// registration details, private profile fields, read receipts and typing state
+// must never be stored on a member row.
+// ============================================================================
+
 rules_version = '2';
-
-// ============================================================================
-//  STUDYLEAGUE — latest.rules  (v7 · Google sign-in + one-surface messages)
-//  Paste ALL of this into:
-//    Firebase Console → Firestore Database → Rules → (replace everything) → Publish
-//
-//  Every feature of the app maps to one block below:
-//    Leaderboard / My Stats ......... leagues/{code} + members/{uid}
-//    Weekly head-to-head challenge .. weekly/{weekId}/scores/{uid}
-//    League group chat .............. messages/{id}
-//    Direct messages (WhatsApp-like)  dms/{uidA_uidB}/messages/{id}
-//    Activity feed .................. feed/{id}
-//    Notification bell .............. notifications/{id}
-//    Shared notes + comments + votes  sharedNotes/{id} + sharedNotes/{id}/comments
-//
-//  Design used here:
-//    * you must be signed in with Google to write anything;
-//    * you must be a member of the league to read/write league content;
-//    * you can only ever write documents/fields that belong to you;
-//    * everything else is read-only or forbidden.
-//
-//  Free plan note: `exists()`/`get()` calls inside rules count as reads.
-//  Each request stays well under the 10-call limit, so this works on Spark.
-//
-//  Tested against the Firestore emulator: 43 checks (writes, spoofing attempts,
-//  non-member access, and the exact queries the app runs) — all green.
-//
-//  ONE-TIME EXTRA: the notification bell queries
-//      where recipientUid == you  +  orderBy createdAt desc + limit 50
-//  If the browser console prints a link asking for a composite index, open it
-//  and click "Create index" (collection: notifications; recipientUid Ascending,
-//  createdAt Descending). Everything else works without any index.
-// ============================================================================
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // ---------------------------------------------------------------- helpers
     function signedIn() {
       return request.auth != null;
+    }
+
+    function googleSignedIn() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     function uid() {
@@ -53,14 +34,38 @@ service cloud.firestore {
       return /databases/$(database)/documents/leagues/$(code)/members/$(memberUid);
     }
 
-    // is the caller a member of this league?
-    function isMember(code) {
-      return signedIn() && exists(memberPath(code, uid()));
+    function notePath(code, noteId) {
+      return /databases/$(database)/documents/leagues/$(code)/sharedNotes/$(noteId);
     }
 
-    // does some other uid have a member row in this league?
-    function isKnownMember(code, memberUid) {
-      return memberUid is string && exists(memberPath(code, memberUid));
+    // is the caller a member of this league? Kept separate from the stricter
+    // modern-member check so an existing member can still migrate their own row.
+    function isMember(code) {
+      return signedIn()
+        && exists(leaguePath(code))
+        && exists(memberPath(code, uid()));
+    }
+
+    function isModernMember(code, memberUid) {
+      return memberUid is string
+        && exists(leaguePath(code))
+        && exists(memberPath(code, memberUid))
+        && get(memberPath(code, memberUid)).data.get('privacyVersion', 0) == 1
+        && get(memberPath(code, memberUid)).data.get('authProvider', '') == 'google';
+    }
+
+    function isCurrentModernMember(code) {
+      return googleSignedIn() && isModernMember(code, uid());
+    }
+
+    function sharesActivity(code, memberUid) {
+      return isModernMember(code, memberUid)
+        && get(memberPath(code, memberUid)).data.get('shareActivity', false) == true;
+    }
+
+    function allowsInboxAlerts(code, memberUid) {
+      return isModernMember(code, memberUid)
+        && get(memberPath(code, memberUid)).data.get('inboxAlerts', false) == true;
     }
 
     function changedOnly(keys) {
@@ -71,145 +76,306 @@ service cloud.firestore {
       return value is string && value.size() >= min && value.size() <= max;
     }
 
-    // a member row written by its owner (uid field optional so the presence
-    // heartbeat, which merges only lastSeen/presenceStatus, keeps working)
-    function ownMemberRow(memberId) {
-      return signedIn()
+    function optionalNumberBetween(field, min, max) {
+      return !request.resource.data.keys().hasAny([field])
+        || (request.resource.data[field] is number
+            && request.resource.data[field] >= min
+            && request.resource.data[field] <= max);
+    }
+
+    // A member row is readable to league members, so it must never contain
+    // private profile details, registration choices, email, focus-today totals,
+    // DM read maps, or typing metadata. Existing owners migrate by updating the
+    // row with the app's privacyVersion 1 sync before using social features.
+    function validMemberRow() {
+      return request.resource.data.keys().hasOnly([
+          'uid', 'privacyVersion', 'authProvider', 'displayName', 'emoji',
+          'shareProgress', 'shareActivity', 'sharePresence', 'shareFocusChapter',
+          'showFocusOnLeaderboard', 'inboxAlerts', 'focusHidden', 'updatedAt',
+          'xp', 'percent', 'tasksCompleted', 'tasksTotal', 'chaptersDone',
+          'chaptersTotal', 'focusWeekMin', 'streak', 'lastSeen',
+          'presenceStatus', 'focusChapter'
+        ])
+        && request.resource.data.get('privacyVersion', 0) == 1
+        && request.resource.data.get('authProvider', '') == 'google'
+        && textBetween(request.resource.data.get('displayName', ''), 1, 30)
+        && textBetween(request.resource.data.get('emoji', ''), 1, 16)
+        && request.resource.data.get('shareProgress', false) is bool
+        && request.resource.data.get('shareActivity', false) is bool
+        && request.resource.data.get('sharePresence', false) is bool
+        && request.resource.data.get('shareFocusChapter', false) is bool
+        && request.resource.data.get('showFocusOnLeaderboard', false) is bool
+        && request.resource.data.get('inboxAlerts', false) is bool
+        && (!request.resource.data.keys().hasAny(['focusHidden'])
+            || request.resource.data.focusHidden is bool)
+        && request.resource.data.get('updatedAt', null) is timestamp
+        && optionalNumberBetween('xp', 0, 1000000000)
+        && optionalNumberBetween('percent', 0, 100)
+        && optionalNumberBetween('tasksCompleted', 0, 10000000)
+        && optionalNumberBetween('tasksTotal', 0, 10000000)
+        && optionalNumberBetween('chaptersDone', 0, 1000000)
+        && optionalNumberBetween('chaptersTotal', 0, 1000000)
+        && optionalNumberBetween('focusWeekMin', 0, 1000000)
+        && optionalNumberBetween('streak', 0, 100000)
+        && (!request.resource.data.keys().hasAny([
+              'xp', 'percent', 'tasksCompleted', 'tasksTotal', 'chaptersDone',
+              'chaptersTotal', 'focusWeekMin', 'streak'
+            ]) || request.resource.data.get('shareProgress', false) == true)
+        && (!request.resource.data.keys().hasAny(['focusWeekMin'])
+            || (request.resource.data.get('shareProgress', false) == true
+                && request.resource.data.get('showFocusOnLeaderboard', false) == true
+                && request.resource.data.get('focusHidden', true) == false))
+        && (!request.resource.data.keys().hasAny(['lastSeen', 'presenceStatus', 'focusChapter'])
+            || request.resource.data.get('sharePresence', false) == true)
+        && (!request.resource.data.keys().hasAny(['lastSeen'])
+            || request.resource.data.lastSeen is timestamp)
+        && (!request.resource.data.keys().hasAny(['presenceStatus'])
+            || request.resource.data.presenceStatus in ['online', 'focusing'])
+        && (!request.resource.data.keys().hasAny(['focusChapter'])
+            || (request.resource.data.get('shareFocusChapter', false) == true
+                && textBetween(request.resource.data.focusChapter, 1, 80)))
+        && (!request.resource.data.keys().hasAny(['uid'])
+            || request.resource.data.uid == uid());
+    }
+
+    function ownMemberRow(code, memberId) {
+      return googleSignedIn()
         && memberId == uid()
-        && (!request.resource.data.keys().hasAny(['uid']) || request.resource.data.uid == uid());
+        // Joining an existing league uses exists(); league creation batches the
+        // parent and first member row, so validate that case with existsAfter().
+        && (exists(leaguePath(code)) || existsAfter(leaguePath(code)))
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.resource.data.uid == uid();
+    }
+
+    function validReplyTo() {
+      return !request.resource.data.keys().hasAny(['replyTo'])
+        || (request.resource.data.replyTo is map
+            && request.resource.data.replyTo.keys().hasOnly(['id', 'name', 'text'])
+            && textBetween(request.resource.data.replyTo.get('id', ''), 1, 128)
+            && textBetween(request.resource.data.replyTo.get('name', ''), 1, 30)
+            && textBetween(request.resource.data.replyTo.get('text', ''), 0, 120));
+    }
+
+    function validDmPath(conversationId, otherUid) {
+      return otherUid is string
+        && otherUid != uid()
+        // The app stores the two participant IDs in lexical order. Accepting
+        // either exact permutation avoids relying on Rules string ordering.
+        && (conversationId == uid() + '_' + otherUid
+            || conversationId == otherUid + '_' + uid());
+    }
+
+    function dmPathContainsCaller(conversationId) {
+      // Google-provider Firebase UIDs used by this app are alphanumeric; the
+      // separators prevent the old substring match from accepting partial IDs.
+      return conversationId.matches('^' + uid() + '_[^_]+$')
+        || conversationId.matches('^[^_]+_' + uid() + '$');
+    }
+
+    // ----------------------------------------------------------- remote controls
+    // These documents contain only public lock/wipe timestamps. Admins write
+    // them outside the client; league-specific controls are visible to members.
+    match /appConfig/{configId} {
+      allow get: if configId == 'global';
+      allow list, create, update, delete: if false;
+    }
+
+    match /wipeConfig/{code} {
+      allow get: if isMember(code);
+      allow list, create, update, delete: if false;
     }
 
     // ============================================================ user profiles
-    // Optional mirror of a public profile. Not used by the current UI, kept so
-    // older builds don't break.
+    // Optional mirror of a public profile. Not used by the current UI.
     match /users/{userId} {
-      allow get: if signedIn();
+      allow get: if signedIn() && uid() == userId;
       allow list: if false;
       allow create, update, delete: if signedIn() && uid() == userId;
     }
 
     // ================================================================= leagues
     match /leagues/{code} {
-
-      // One league document per code. The app only ever sets it once, when the
-      // first student joins, so `update`/`delete` stay closed.
       allow get: if signedIn();
       allow list: if false;
-      allow create: if signedIn() && request.resource.data.createdBy == uid();
+      allow create: if googleSignedIn()
+                    && request.resource.data.createdBy == uid()
+                    && request.resource.data.code == code
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() >= 1
+                    && request.resource.data.name.size() <= 60
+                    && request.resource.data.createdAt is timestamp
+                    && request.resource.data.keys().hasOnly(['code', 'name', 'createdBy', 'createdAt']);
       allow update, delete: if false;
 
       // ------------------------------------------------- members (leaderboard)
-      // Read: anyone signed in (the board, the DM people list, the invite card).
-      // Write: only your own row — this is what `syncNow()` and the presence
-      //        heartbeat do with set(..., {merge:true}).
       match /members/{memberId} {
-        allow get, list: if signedIn();
-        allow create, update: if ownMemberRow(memberId);
-
-        // Delete: your own row, or a leftover row from the old anonymous/device
-        // builds (a row that carries no Google provider stamp). The second half
-        // is what lets the app clear the board by itself — nobody has to click
-        // anything in the Firebase console.
-        allow delete: if signedIn()
-                      && (memberId == uid()
-                          || (isMember(code)
-                              && resource.data.get('authProvider', 'none') != 'google'));
+        // Members can query only migrated public rows. A user may always fetch
+        // their own row (including an old row) so the owner can migrate it.
+        allow get: if signedIn()
+                   && (memberId == uid()
+                       || (isMember(code)
+                           && resource.data.get('privacyVersion', 0) == 1
+                           && resource.data.get('authProvider', '') == 'google'));
+        allow list: if isMember(code)
+                    && resource.data.get('privacyVersion', 0) == 1
+                    && resource.data.get('authProvider', '') == 'google';
+        allow create, update: if ownMemberRow(code, memberId) && validMemberRow();
+        allow delete: if signedIn() && memberId == uid();
       }
 
       // ---------------------------------------------------- group chat (room)
       match /messages/{messageId} {
         allow get, list: if isMember(code);
 
-        allow create: if isMember(code)
+        allow create: if isCurrentModernMember(code)
+                      && request.resource.data.keys().hasOnly([
+                           'text', 'senderUid', 'senderName', 'senderEmoji',
+                           'reactions', 'createdAt', 'replyTo'
+                         ])
+                      && request.resource.data.keys().hasAll([
+                           'text', 'senderUid', 'senderName', 'senderEmoji',
+                           'reactions', 'createdAt'
+                         ])
                       && request.resource.data.senderUid == uid()
                       && textBetween(request.resource.data.text, 1, 500)
-                      && request.resource.data.keys().hasOnly(
-                           ['text', 'senderUid', 'senderName', 'senderEmoji', 'reactions', 'createdAt', 'replyTo'])
-                      // replyTo (V7) is an optional quote: { id, name, text }
-                      && (!request.resource.data.keys().hasAny(['replyTo'])
-                          || (request.resource.data.replyTo is map
-                              && request.resource.data.replyTo.keys().hasOnly(['id', 'name', 'text'])
-                              && textBetween(request.resource.data.replyTo.text, 0, 200)));
+                      && textBetween(request.resource.data.senderName, 1, 30)
+                      && textBetween(request.resource.data.senderEmoji, 1, 16)
+                      && request.resource.data.reactions is map
+                      && request.resource.data.reactions.size() == 0
+                      && request.resource.data.createdAt is timestamp
+                      && validReplyTo();
 
-        // reactions are stored as reactions.{uid}: emoji — nothing else may change
-        allow update: if isMember(code)
-                      && changedOnly(['reactions']);
+        // A member can change only their own reaction, and only to one of the
+        // reactions the app exposes. Message text and sender identity are fixed.
+        allow update: if isCurrentModernMember(code)
+                      && changedOnly(['reactions'])
+                      && request.resource.data.get('reactions', {}).diff(
+                           resource.data.get('reactions', {})).affectedKeys().hasOnly([uid()])
+                      && (!request.resource.data.get('reactions', {}).keys().hasAny([uid()])
+                          || request.resource.data.reactions[uid()] in ['👍', '🔥', '❤️', '😂', '🏆', '😮']);
 
         allow delete: if signedIn()
-                      && (resource.data.senderUid == uid()
+                      && ((isMember(code) && resource.data.senderUid == uid())
                           || (exists(leaguePath(code))
-                              && get(leaguePath(code)).data.createdBy == uid()));
+                              && get(leaguePath(code)).data.get('createdBy', '') == uid()));
       }
 
       // ---------------------------------------------- notifications (the bell)
-      // Every student may only read/clear their own notifications.
       match /notifications/{notificationId} {
-        allow get, list: if signedIn()
-                         && resource.data.recipientUid == uid();
-        allow update, delete: if signedIn()
-                              && resource.data.recipientUid == uid();
-        allow create: if isMember(code)
+        allow get, list: if isMember(code) && resource.data.recipientUid == uid();
+        allow update: if isMember(code)
+                      && resource.data.recipientUid == uid()
+                      && changedOnly(['read'])
+                      && request.resource.data.get('read', false) == true;
+        allow delete: if signedIn() && resource.data.recipientUid == uid();
+
+        allow create: if isCurrentModernMember(code)
+                      && request.resource.data.keys().hasOnly([
+                           'recipientUid', 'actorUid', 'actorName', 'actorEmoji',
+                           'type', 'text', 'read', 'createdAt'
+                         ])
+                      && request.resource.data.keys().hasAll([
+                           'recipientUid', 'actorUid', 'actorName', 'actorEmoji',
+                           'type', 'text', 'read', 'createdAt'
+                         ])
                       && request.resource.data.actorUid == uid()
+                      && request.resource.data.recipientUid is string
                       && request.resource.data.recipientUid != uid()
-                      && isKnownMember(code, request.resource.data.recipientUid)
+                      && allowsInboxAlerts(code, request.resource.data.recipientUid)
+                      && textBetween(request.resource.data.actorName, 1, 30)
+                      && textBetween(request.resource.data.actorEmoji, 1, 16)
+                      && request.resource.data.type in ['nudge', 'dm', 'reaction', 'note', 'comment']
                       && textBetween(request.resource.data.text, 1, 300)
-                      && request.resource.data.type in ['nudge', 'dm', 'reaction', 'note', 'comment'];
+                      && request.resource.data.read == false
+                      && request.resource.data.createdAt is timestamp;
       }
 
       // ------------------------------------------------------- activity feed
       match /feed/{eventId} {
         allow get, list: if isMember(code);
-        allow create: if isMember(code)
+
+        allow create: if isCurrentModernMember(code) && sharesActivity(code, uid())
+                      && request.resource.data.keys().hasOnly([
+                           'actorUid', 'actorName', 'actorEmoji', 'shareActivity',
+                           'type', 'text', 'createdAt', 'kind', 'activity',
+                           'subjectKey', 'subKey', 'chapter', 'streak'
+                         ])
+                      && request.resource.data.keys().hasAll([
+                           'actorUid', 'actorName', 'actorEmoji', 'shareActivity',
+                           'type', 'text', 'createdAt'
+                         ])
                       && request.resource.data.actorUid == uid()
-                      && request.resource.data.type is string
-                      && textBetween(request.resource.data.text, 1, 300);
-        // a student can take back their own entry (unticking a chapter), and
-        // only their own — everyone else's history stays put
-        // the only allowed edit is taking the entry back: a student may flag
-        // their own row as retracted, nothing else
-        allow update: if isMember(code) && resource.data.actorUid == uid()
-                      && request.resource.data.diff(resource.data).affectedKeys()
-                           .hasOnly(['retracted', 'retractedAt']);
+                      && request.resource.data.shareActivity == true
+                      && request.resource.data.type in ['task', 'chapter', 'focus', 'note', 'exam', 'milestone']
+                      && textBetween(request.resource.data.actorName, 1, 30)
+                      && textBetween(request.resource.data.actorEmoji, 1, 16)
+                      && textBetween(request.resource.data.text, 1, 300)
+                      && request.resource.data.createdAt is timestamp
+                      && (!request.resource.data.keys().hasAny(['kind'])
+                          || request.resource.data.kind in ['task', 'started', 'finished', 'exam', 'note', 'streak', 'goal'])
+                      && (!request.resource.data.keys().hasAny(['activity'])
+                          || textBetween(request.resource.data.activity, 1, 40))
+                      && (!request.resource.data.keys().hasAny(['subjectKey'])
+                          || textBetween(request.resource.data.subjectKey, 1, 80))
+                      && (!request.resource.data.keys().hasAny(['subKey'])
+                          || textBetween(request.resource.data.subKey, 1, 80))
+                      && (!request.resource.data.keys().hasAny(['chapter'])
+                          || textBetween(request.resource.data.chapter, 1, 120))
+                      && (!request.resource.data.keys().hasAny(['streak'])
+                          || (request.resource.data.streak is number
+                              && request.resource.data.streak >= 0
+                              && request.resource.data.streak <= 1000));
+
+        allow update: if isMember(code)
+                      && resource.data.actorUid == uid()
+                      && changedOnly(['retracted', 'retractedAt'])
+                      && request.resource.data.get('retracted', false) == true
+                      && request.resource.data.get('retractedAt', null) is timestamp;
         allow delete: if isMember(code) && resource.data.actorUid == uid();
       }
 
       // --------------------------------------------------- live study status
-      // one document per student while a focus session runs; it is deleted when
-      // the session ends, and readers ignore anything stale for two minutes
+      // Detailed live sharing is disabled. Permit only the owner's cleanup of
+      // a legacy document so leaving a league can still remove it.
       match /live/{studentUid} {
-        allow get, list: if isMember(code);
-        allow create, update: if signedIn() && studentUid == uid();
+        allow get, list, create, update: if false;
         allow delete: if signedIn() && studentUid == uid();
       }
 
       // ------------------------------------- weekly challenge scores (season)
-      // leagues/{code}/weekly/{weekId}/scores/{studentUid}
+      // Weekly Challenge sharing is intentionally disabled in this build.
       match /weekly/{weekId}/scores/{studentUid} {
-        allow get, list: if isMember(code);
-        allow create, update: if signedIn() && studentUid == uid();
-        allow delete: if signedIn() && studentUid == uid();
+        allow read, write: if false;
       }
 
       // ------------------------------------------------ direct messages (DM)
-      // Conversation id is both uids sorted and joined: uidA_uidB — identical for
-      // both students, so each pair has exactly one private thread.
       match /dms/{conversationId}/messages/{messageId} {
-        allow get, list: if signedIn()
-                         && isMember(code)
-                         && conversationId.matches('.*' + uid() + '.*');
+        allow get, list: if isMember(code) && dmPathContainsCaller(conversationId);
 
-        allow create: if signedIn()
-                      && isMember(code)
-                      && conversationId.matches('.*' + uid() + '.*')
+        allow create: if isCurrentModernMember(code)
+                      && request.resource.data.keys().hasOnly([
+                           'text', 'senderUid', 'recipientUid', 'senderName',
+                           'senderEmoji', 'createdAt', 'replyTo'
+                         ])
+                      && request.resource.data.keys().hasAll([
+                           'text', 'senderUid', 'recipientUid', 'senderName',
+                           'senderEmoji', 'createdAt'
+                         ])
                       && request.resource.data.senderUid == uid()
+                      && request.resource.data.recipientUid is string
+                      && request.resource.data.recipientUid != uid()
+                      && isModernMember(code, request.resource.data.recipientUid)
+                      && validDmPath(conversationId, request.resource.data.recipientUid)
                       && textBetween(request.resource.data.text, 1, 500)
-                      && request.resource.data.keys().hasOnly(
-                           ['text', 'senderUid', 'senderName', 'senderEmoji', 'createdAt']);
+                      && textBetween(request.resource.data.senderName, 1, 30)
+                      && textBetween(request.resource.data.senderEmoji, 1, 16)
+                      && request.resource.data.createdAt is timestamp
+                      && validReplyTo();
 
         allow update: if false;
-
-        allow delete: if signedIn()
-                      && conversationId.matches('.*' + uid() + '.*')
+        allow delete: if isMember(code)
+                      && dmPathContainsCaller(conversationId)
                       && resource.data.senderUid == uid();
       }
 
@@ -217,29 +383,75 @@ service cloud.firestore {
       match /sharedNotes/{noteId} {
         allow get, list: if isMember(code);
 
-        allow create: if isMember(code)
+        allow create: if isCurrentModernMember(code)
+                      && request.resource.data.keys().hasOnly([
+                           'title', 'content', 'subjectKey', 'book', 'chapter',
+                           'authorUid', 'authorName', 'authorEmoji', 'authorColor',
+                           'votes', 'commentsCount', 'createdAt'
+                         ])
+                      && request.resource.data.keys().hasAll([
+                           'title', 'content', 'subjectKey', 'book', 'chapter',
+                           'authorUid', 'authorName', 'authorEmoji', 'authorColor',
+                           'votes', 'commentsCount', 'createdAt'
+                         ])
                       && request.resource.data.authorUid == uid()
                       && textBetween(request.resource.data.title, 1, 90)
-                      && textBetween(request.resource.data.content, 1, 12000);
+                      && textBetween(request.resource.data.content, 1, 12000)
+                      && textBetween(request.resource.data.subjectKey, 1, 80)
+                      && textBetween(request.resource.data.book, 1, 120)
+                      && textBetween(request.resource.data.chapter, 1, 120)
+                      && textBetween(request.resource.data.authorName, 1, 30)
+                      && textBetween(request.resource.data.authorEmoji, 1, 16)
+                      && textBetween(request.resource.data.authorColor, 1, 32)
+                      && request.resource.data.votes is map
+                      && request.resource.data.votes.size() == 0
+                      && request.resource.data.commentsCount == 0
+                      && request.resource.data.createdAt is timestamp;
 
-        // the author can edit the whole note; everyone else may only add their
-        // own vote and bump the comment counter
-        allow update: if isMember(code)
-                      && (resource.data.authorUid == uid()
-                          || changedOnly(['votes', 'commentsCount']));
+        allow update: if isCurrentModernMember(code)
+                      && ((resource.data.authorUid == uid()
+                           && changedOnly(['title', 'content', 'subjectKey', 'book', 'chapter'])
+                           && textBetween(request.resource.data.title, 1, 90)
+                           && textBetween(request.resource.data.content, 1, 12000)
+                           && textBetween(request.resource.data.subjectKey, 1, 80)
+                           && textBetween(request.resource.data.book, 1, 120)
+                           && textBetween(request.resource.data.chapter, 1, 120))
+                          || (changedOnly(['votes'])
+                              && request.resource.data.get('votes', {}).diff(
+                                   resource.data.get('votes', {})).affectedKeys().hasOnly([uid()])
+                              && (!request.resource.data.get('votes', {}).keys().hasAny([uid()])
+                                  || request.resource.data.votes[uid()] in [-1, 1]))
+                          || (changedOnly(['commentsCount'])
+                              && request.resource.data.commentsCount is int
+                              && request.resource.data.commentsCount == resource.data.get('commentsCount', 0) + 1
+                              && request.resource.data.commentsCount <= 10000));
 
-        allow delete: if signedIn()
-                      && (resource.data.authorUid == uid()
-                          || (exists(leaguePath(code))
-                              && get(leaguePath(code)).data.createdBy == uid()));
+        allow delete: if isMember(code) && resource.data.authorUid == uid();
 
         match /comments/{commentId} {
-          allow get, list: if isMember(code);
-          allow create: if isMember(code)
+          allow get, list: if isMember(code) && exists(notePath(code, noteId));
+
+          allow create: if isCurrentModernMember(code)
+                        && exists(notePath(code, noteId))
+                        && request.resource.data.keys().hasOnly([
+                             'text', 'authorUid', 'authorName', 'authorEmoji',
+                             'authorColor', 'createdAt'
+                           ])
+                        && request.resource.data.keys().hasAll([
+                             'text', 'authorUid', 'authorName', 'authorEmoji',
+                             'authorColor', 'createdAt'
+                           ])
                         && request.resource.data.authorUid == uid()
-                        && textBetween(request.resource.data.text, 1, 500);
+                        && textBetween(request.resource.data.text, 1, 500)
+                        && textBetween(request.resource.data.authorName, 1, 30)
+                        && textBetween(request.resource.data.authorEmoji, 1, 16)
+                        && textBetween(request.resource.data.authorColor, 1, 32)
+                        && request.resource.data.createdAt is timestamp;
+
           allow update: if false;
-          allow delete: if signedIn() && resource.data.authorUid == uid();
+          allow delete: if isMember(code)
+                        && exists(notePath(code, noteId))
+                        && resource.data.authorUid == uid();
         }
       }
     }
