@@ -1,0 +1,225 @@
+/* StudyLeague · iOS-inspired presentation layer. Behaviour and original feature DOM stay intact. */
+:root {
+  /* #2563EB (the app's own "Blue" accent) instead of #3478f6: white-on-blue
+     button text and blue-on-light text both clear WCAG AA at this shade. */
+  --ios-blue: #2563EB;
+  --ios-bg: #f1eee7;
+  --ios-card: #f8f6f0;
+  --ios-ink: #20212a;
+  /* #66646D clears 4.5:1 on --ios-bg/cards; #85838b was ~3.3:1. */
+  --ios-muted: #66646D;
+  --ios-line: rgba(69,64,55,.14);
+  --ios-radius: 22px;
+  --ios-shadow: 0 10px 30px rgba(67,57,41,.075), 0 2px 5px rgba(67,57,41,.035);
+  --v2-page: var(--ios-bg);
+  --v2-card: var(--ios-card);
+  --v2-ink: var(--ios-ink);
+  --v2-muted: var(--ios-muted);
+  --v2-line: var(--ios-line);
+  --v2-accent: var(--ios-blue);
+  --v2-soft: rgba(37,99,235,.1);
+  --v2-soft-2: rgba(37,99,235,.16);
+  --v2-radius: var(--ios-radius);
+  --v2-shadow: var(--ios-shadow);
+  --bg-main: var(--ios-bg);
+  --bg-card: var(--ios-card);
+  --bg-input: #eeeae2;
+  --bg-input-focus: #f8f6f1;
+  --l5c-border: var(--ios-line);
+  --text-main: var(--ios-ink);
+  --text-muted: var(--ios-muted);
+  --text-soft: var(--ios-muted);
+  --primary: var(--ios-blue);
+  /* The Option C palette's muted ink feeds many rules directly — give it the
+     same AA-passing gray so those rules cannot regress to #8A8A85 (~3.2:1). */
+  --c-ink-3: var(--ios-muted);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --ios-bg: #0e0f16;
+  --ios-card: #1a1c26;
+  --ios-ink: #f5f5f7;
+  --ios-muted: #a8a9b8;
+  --ios-line: rgba(160,162,180,.22);
+  --v2-page: #0e0f16;
+  --v2-card: #1a1c26;
+  --v2-ink: #f5f5f7;
+  --v2-muted: #a8a9b8;
+  --v2-line: rgba(160,162,180,.22);
+  --bg-main: #0e0f16;
+  --bg-card: #1a1c26;
+  --text-main: #f5f5f7;
+  --text-muted: #a8a9b8;
+  --bg-input: #1c1e2b;
+  --bg-input-focus: #242636;
+  --c-ink-3: #a8a9b8;
+  color-scheme: dark;
+}
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, sans-serif !important;
+  letter-spacing: -.018em !important;
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(112,154,255,.17), transparent 34%),
+    radial-gradient(ellipse at 88% 30%, rgba(231,177,125,.18), transparent 32%),
+    radial-gradient(ellipse at 55% 94%, rgba(178,157,230,.15), transparent 34%),
+    var(--ios-bg) !important;
+  background-attachment: fixed !important;
+}
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+#sidebar {
+  min-height: 66px; padding-inline: max(28px, env(safe-area-inset-left)) max(28px, env(safe-area-inset-right)) !important;
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background: color-mix(in srgb, var(--ios-card) 60%, transparent) !important;
+  box-shadow: 0 6px 24px rgba(46,43,38,.055), inset 0 1px 0 rgba(255,255,255,.78) !important;
+}
+.v2-brand-logo { border-radius: 11px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.v2-brand-name { letter-spacing: -.04em; font-size: 1.04rem; }
+.v2-nav-item { border-radius: 999px !important; height: 38px; padding-inline: 14px !important; font-size: .84rem !important; }
+.v2-nav-item.is-active { font-weight: 700 !important; }
+.v2-nav-item:hover { background: var(--v2-soft) !important; }
+#main { min-height: 0; }
+.main-header { padding-top: 38px !important; }
+.main-header h1 { letter-spacing: -.055em !important; font-weight: 760 !important; }
+.main-header p, .main-header .subtitle { color: var(--v2-muted); }
+.content-area { padding-bottom: max(60px, env(safe-area-inset-bottom)) !important; }
+.card, .v2-stat, .l5c-hero, .overview-card, .focus-card, .exam-card {
+  border-radius: var(--ios-radius) !important; border: 1px solid var(--ios-line) !important;
+  box-shadow: var(--ios-shadow) !important;
+}
+.card {
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--ios-card) 70%, transparent),
+    color-mix(in srgb, var(--ios-card) 48%, transparent)) !important;
+  border-color: color-mix(in srgb, #fff 70%, var(--ios-line)) !important;
+  box-shadow: 0 14px 38px rgba(67,57,41,.085), inset 0 1px 0 rgba(255,255,255,.82), inset 0 -1px 0 rgba(255,255,255,.22) !important;
+  backdrop-filter: saturate(185%) blur(28px); -webkit-backdrop-filter: saturate(185%) blur(28px);
+}
+.v2-stat, .overview-card, .focus-card, .exam-card {
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--ios-card) 65%, transparent),
+    color-mix(in srgb, var(--ios-card) 42%, transparent)) !important;
+  border-color: color-mix(in srgb, #fff 62%, var(--ios-line)) !important;
+  box-shadow: 0 12px 32px rgba(67,57,41,.075), inset 0 1px 0 rgba(255,255,255,.72) !important;
+  backdrop-filter: saturate(175%) blur(24px); -webkit-backdrop-filter: saturate(175%) blur(24px);
+}
+[data-theme="dark"] .card, [data-theme="dark"] .v2-stat,
+[data-theme="dark"] .overview-card, [data-theme="dark"] .focus-card,
+[data-theme="dark"] .exam-card {
+  border-color: rgba(255,255,255,.16) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.1) !important;
+}
+.l5c-hero {
+  background: linear-gradient(130deg, color-mix(in srgb, var(--ios-card) 82%, transparent), color-mix(in srgb, var(--ios-blue) 10%, var(--ios-card))) !important;
+  border-color: color-mix(in srgb, var(--ios-blue) 14%, var(--ios-line)) !important;
+  box-shadow: 0 16px 38px rgba(68,91,145,.10), inset 0 1px 0 rgba(255,255,255,.72) !important;
+  overflow: hidden;
+}
+[data-theme="dark"] .l5c-hero {
+  background: linear-gradient(130deg, #1e2027, #20232d) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+button, .btn, .button { transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease; }
+button:active, .btn:active { transform: scale(.975); }
+:focus-visible { outline: 3px solid var(--ios-blue); outline-offset: 2px; }
+input, textarea, select { border-radius: 13px !important; }
+.modal-content {
+  border-radius: 26px !important; overflow: auto; padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--ios-card) 72%, transparent) !important;
+  backdrop-filter: saturate(170%) blur(24px); -webkit-backdrop-filter: saturate(170%) blur(24px);
+  border: 1px solid var(--ios-line);
+}
+#app-loader { background: var(--ios-bg); }
+
+/* Phone layout: native-feeling compact header and persistent tab bar. The same
+   original navigation buttons remain the source of truth and keep their handlers. */
+@media (max-width: 700px) {
+  body { height: 100dvh !important; overflow: hidden !important; }
+  /* The nav bar is position:fixed inside #sidebar. A backdrop-filter on an
+     ancestor makes it the containing block for fixed descendants, which pinned
+     the "bottom" nav over the header (and made the header buttons unclickable).
+     Keep the glass look on a ::before layer instead — a pseudo-element of the
+     sidebar does not affect the nav's containing block. */
+  #sidebar {
+    position: sticky !important; top: 0; z-index: 40; height: 58px !important; min-height: 58px;
+    flex-wrap: nowrap !important; padding: 0 max(18px, env(safe-area-inset-left)) !important;
+    gap: 10px !important;
+    background: transparent !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    box-shadow: 0 6px 24px rgba(46,43,38,.055) !important;
+  }
+  #sidebar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: color-mix(in srgb, var(--ios-card) 60%, transparent);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--ios-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.78);
+  }
+  [data-theme="dark"] #sidebar::before { box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .v2-brand { gap: 9px; }
+  .v2-brand-logo { width: 30px; height: 30px; flex-basis: 30px; }
+  .v2-brand-sub { display: none !important; }
+  .v2-nav {
+    position: fixed !important; z-index: 100; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto; order: initial !important; flex: none !important; height: 68px; padding: 6px 7px !important;
+    display: flex !important; justify-content: space-around; gap: 2px; overflow-x: auto !important;
+    border: 1px solid color-mix(in srgb, var(--ios-line) 80%, transparent); border-radius: 22px;
+    background: color-mix(in srgb, var(--ios-card) 52%, transparent);
+    box-shadow: 0 12px 36px rgba(37,34,29,.17), inset 0 1px 0 rgba(255,255,255,.78);
+    backdrop-filter: saturate(190%) blur(28px); -webkit-backdrop-filter: saturate(190%) blur(28px);
+  }
+  [data-theme="dark"] .v2-nav { box-shadow: 0 12px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07); }
+  .v2-group { flex: 0 0 auto; }
+  .v2-group + .v2-group { margin-left: 0 !important; padding-left: 2px !important; border: 0 !important; }
+  .v2-nav-item {
+    width: auto !important; min-width: 54px; height: 54px; padding: 5px 9px !important; margin: 0 !important;
+    flex-direction: column; justify-content: center; gap: 2px; border-radius: 15px !important;
+    font-size: .62rem !important; line-height: 1.15; font-weight: 600 !important;
+  }
+  .v2-nav-item .v2-i { width: 20px !important; height: 20px !important; flex-basis: 20px; }
+  .v2-nav-item.is-active { background: transparent !important; color: var(--ios-blue) !important; }
+  .v2-nav-item.is-active .v2-i { color: var(--ios-blue) !important; }
+  .v2-nav-item:hover { background: transparent !important; }
+  .v2-top-right { gap: 6px; }
+  .v2-brand-actions { gap: 5px; }
+  .v2-brand-actions #themeToggle, .v2-brand-actions #inboxBtn, .v2-brand-actions .inbox-btn { width: 32px !important; height: 32px !important; min-width: 32px; border-radius: 50% !important; }
+  #settingsBtn { width: 32px !important; height: 32px; min-width: 32px; border-radius: 50% !important; }
+  #settingsBtn span { display: none; }
+  .main-header { padding: 25px 20px 0 !important; }
+  .main-header h1 { font-size: 1.8rem !important; line-height: 1.12 !important; }
+  .content-area { height: calc(100dvh - 58px); overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 110px !important; }
+  .card { padding: 18px !important; }
+  .l5c-hero { border-radius: 25px !important; }
+  .modal-content { max-height: 88dvh !important; border-radius: 25px 25px 0 0 !important; width: 100% !important; position: fixed; bottom: 0; }
+}
+/* Primary actions use the blue accent at every breakpoint. Desktop glass
+   already paints them blue from 701px up; without this the phone layout fell
+   back to the monochrome black of the Option C pass, so the same button was
+   blue on desktop and black on a phone. Destructive/secondary/quiet-toggle
+   buttons keep their own treatments. */
+.btn:not(.secondary):not(.preset):not(.danger):not(.is-armed),
+.todo-add-btn, .todo-input-row button {
+  /* Restrained charcoal primary — matches desktop; no bright blue. */
+  background: linear-gradient(165deg, #2e3038, #0d0e12) !important;
+  color: #f7f7f8 !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  box-shadow: 0 8px 22px rgba(10,10,14,.3), inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+[data-theme="dark"] .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed),
+[data-theme="dark"] .todo-add-btn, [data-theme="dark"] .todo-input-row button {
+  background: linear-gradient(165deg, #3c4150, #181a22) !important;
+  color: #f5f6fb !important;
+  border-color: rgba(255,255,255,.18) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+
+/* Weekly focus bars: the Option C palette left non-today bars #F7F7F5 on a
+   white card (~1.05:1) — the chart was invisible. Use a tinted neutral and
+   keep the accent for "today". */
+.mini-bar { background: color-mix(in srgb, var(--ios-ink) 15%, transparent) !important; }
+.mini-bar.today { background: var(--ios-blue) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

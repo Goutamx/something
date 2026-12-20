@@ -1,0 +1,571 @@
+/* Desktop liquid-glass treatment inspired by floating desktop media controls.
+   Presentation-only: all navigation items remain the existing interactive nodes. */
+
+/* Shared glass tokens — one place to tune fill, blur, saturation, edge, shadow
+   so every panel reads as the same material. Used by the rules below.
+   Liquid-glass approximation (not just frosted blur):
+   - multi-stop translucent fills with a soft specular wash (dimensional)
+   - curved edge lighting: bright top rail, bounce bottom, faint side polish
+   - dual-layer ambient shadow (wide + contact) for realistic depth
+   - slightly clearer backdrop than an opaque card */
+:root {
+  --glass-blur: 36px;
+  --glass-sat: 200%;
+  --glass-edge:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.3),
+    inset 1px 0 0 rgba(255,255,255,.14),
+    inset -1px 0 0 rgba(255,255,255,.1);
+  --glass-edge-dark:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    inset 1px 0 0 rgba(255,255,255,.07),
+    inset -1px 0 0 rgba(255,255,255,.05);
+  --glass-shadow: 0 24px 56px rgba(56,51,43,.1), 0 4px 14px rgba(56,51,43,.05);
+  --glass-shadow-dark: 0 24px 56px rgba(0,0,0,.28), 0 6px 18px rgba(0,0,0,.14);
+  /* Specular wash on top of a clear translucent body — gentle lens sheen. */
+  --glass-fill:
+    radial-gradient(ellipse 130% 90% at 16% -10%, rgba(255,255,255,.42), transparent 55%),
+    linear-gradient(145deg, rgba(255,255,255,.46) 0%, rgba(255,252,246,.18) 52%, rgba(255,255,255,.3) 100%);
+  --glass-fill-dark:
+    radial-gradient(ellipse 130% 90% at 16% -10%, rgba(255,255,255,.1), transparent 55%),
+    linear-gradient(145deg, rgba(74,80,108,.46) 0%, rgba(22,24,36,.34) 52%, rgba(52,58,84,.4) 100%);
+  --glass-border: rgba(255,255,255,.72);
+  --glass-border-dark: rgba(185,192,225,.24);
+  /* Quieter glass for dock items — same family as the selection pill. */
+  --glass-item-dark:
+    radial-gradient(ellipse 140% 100% at 20% 0%, rgba(255,255,255,.1), transparent 60%),
+    linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.045));
+  --glass-item:
+    radial-gradient(ellipse 140% 100% at 20% 0%, rgba(255,255,255,.36), transparent 60%),
+    linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,252,246,.12));
+}
+
+@media (min-width: 701px) {
+  /* Professional study backdrop: soft graphite/cool-neutral wash — no purple,
+     pink, neon, or high-contrast colour blobs. Enough variation for glass. */
+  body {
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(150,162,182,.2), transparent 42%),
+      radial-gradient(ellipse at 88% 100%, rgba(198,188,172,.22), transparent 44%),
+      linear-gradient(165deg, #f2f0ea, #e9e6df 52%, #f0ece5) !important;
+    background-attachment: fixed !important;
+  }
+  [data-theme="dark"] body {
+    /* Deep charcoal with a faint cool navy undertone — restrained, not purple. */
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(74,96,140,.28), transparent 42%),
+      radial-gradient(ellipse at 88% 100%, rgba(52,58,74,.22), transparent 45%),
+      radial-gradient(ellipse at 50% 45%, rgba(40,44,56,.14), transparent 52%),
+      linear-gradient(165deg, #12141a, #0e1015 48%, #101218) !important;
+    background-attachment: fixed !important;
+  }
+  #sidebar {
+    position: sticky !important;
+    top: 16px;
+    z-index: 100;
+    width: min(calc(100% - 72px), 1540px) !important;
+    height: 76px !important;
+    min-height: 76px;
+    margin: 16px auto 0;
+    padding: 0 22px !important;
+    gap: 18px;
+    border: 1px solid rgba(255,255,255,.76) !important;
+    border-radius: 27px !important;
+    background: linear-gradient(120deg, rgba(255,255,255,.67), rgba(255,255,255,.36)) !important;
+    box-shadow: 0 18px 48px rgba(48,45,39,.14), 0 3px 9px rgba(48,45,39,.06), inset 0 1px 0 rgba(255,255,255,.9) !important;
+    backdrop-filter: saturate(190%) blur(34px); -webkit-backdrop-filter: saturate(190%) blur(34px);
+  }
+  [data-theme="dark"] #sidebar {
+    border-color: rgba(255,255,255,.17) !important;
+    background: linear-gradient(120deg, rgba(50,51,61,.76), rgba(32,33,41,.62)) !important;
+    box-shadow: 0 18px 48px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  }
+  .v2-brand { padding-right: 18px !important; border-right: 1px solid var(--ios-line); }
+  .v2-brand-logo { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
+  .v2-brand-name { font-size: 1.02rem; }
+  .v2-nav { gap: 4px; }
+  .v2-group + .v2-group { margin-left: 3px !important; padding-left: 9px !important; }
+  .v2-nav-item {
+    height: 46px !important;
+    padding: 0 15px !important;
+    border-radius: 16px !important;
+    font-size: .88rem !important;
+    /* Flat milky hover removed — dock block below owns unified glass states. */
+    transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease !important;
+  }
+  .v2-top-right { gap: 9px; }
+  .v2-brand-actions #themeToggle, .v2-brand-actions #inboxBtn, .v2-brand-actions .inbox-btn,
+  #settingsBtn {
+    border-color: rgba(255,255,255,.8) !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.72), rgba(255,255,255,.34)) !important;
+    box-shadow: 0 4px 14px rgba(45,45,50,.08), inset 0 1px 0 rgba(255,255,255,.9) !important;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  [data-theme="dark"] .v2-brand-actions #themeToggle,
+  [data-theme="dark"] .v2-brand-actions #inboxBtn,
+  [data-theme="dark"] #settingsBtn {
+    border-color: rgba(255,255,255,.16) !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.045)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
+  }
+  #main { background: transparent !important; }
+  .main-header, .content-area { max-width: 1500px; }
+  .main-header { padding: 42px 64px 6px !important; }
+  .content-area { padding: 26px 64px 110px !important; }
+  .main-header h1 { font-size: clamp(2.25rem, 3.2vw, 3.1rem) !important; }
+
+  /* Layered, specular glass on content panels: translucent enough to reveal
+     the navy/plum (dark) or warm (light) wash behind them. */
+  .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+  .reg-subjects, .v2-stat, .overview-card, .focus-card, .exam-card, .insights-card,
+  .v2-subject, .v2-quick-card {
+    background: var(--glass-fill) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow), var(--glass-edge) !important;
+    backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+    -webkit-backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+  }
+  [data-theme="dark"] .card, [data-theme="dark"] .subject-card,
+  [data-theme="dark"] .todo-column, [data-theme="dark"] .chapter-row,
+  [data-theme="dark"] .welcome-message, [data-theme="dark"] .reg-subjects,
+  [data-theme="dark"] .v2-stat, [data-theme="dark"] .overview-card,
+  [data-theme="dark"] .focus-card, [data-theme="dark"] .exam-card,
+  [data-theme="dark"] .insights-card,
+  [data-theme="dark"] .v2-subject, [data-theme="dark"] .v2-quick-card {
+    background: var(--glass-fill-dark) !important;
+    border-color: var(--glass-border-dark) !important;
+    box-shadow: var(--glass-shadow-dark), var(--glass-edge-dark) !important;
+  }
+  .card, .subject-card, .todo-column, .chapter-row { border-radius: 24px !important; }
+  /* Hover = material response (slightly more open glass + soft ambient),
+     not a heavy generic drop shadow. */
+  .subject-card:hover, .chapter-row:hover, .card:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, rgba(255,255,255,.58), rgba(255,252,246,.3)) !important;
+    box-shadow: 0 12px 32px rgba(56,51,43,.12), 0 2px 8px rgba(56,51,43,.05),
+      inset 0 1px 0 rgba(255,255,255,.98) !important;
+    border-color: rgba(255,255,255,.9) !important;
+  }
+  [data-theme="dark"] .subject-card:hover, [data-theme="dark"] .chapter-row:hover,
+  [data-theme="dark"] .card:hover {
+    background: linear-gradient(135deg, rgba(70,76,100,.56), rgba(30,34,50,.44)) !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.14),
+      inset 0 1px 0 rgba(255,255,255,.18) !important;
+    border-color: rgba(210,216,245,.32) !important;
+  }
+  .l5c-hero {
+    background: var(--glass-fill) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow), var(--glass-edge) !important;
+    backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+    -webkit-backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+  }
+  [data-theme="dark"] .l5c-hero {
+    background: var(--glass-fill-dark) !important;
+    border-color: var(--glass-border-dark) !important;
+    box-shadow: var(--glass-shadow-dark), var(--glass-edge-dark) !important;
+  }
+  .modal-content {
+    background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(246,246,249,.58)) !important;
+    border: 1px solid rgba(255,255,255,.88) !important;
+    box-shadow: 0 28px 88px rgba(25,28,39,.28), inset 0 1px 0 rgba(255,255,255,.95) !important;
+    backdrop-filter: saturate(200%) blur(36px); -webkit-backdrop-filter: saturate(200%) blur(36px);
+  }
+  [data-theme="dark"] .modal-content {
+    background: linear-gradient(145deg, rgba(48,49,59,.94), rgba(28,29,36,.9)) !important;
+    border-color: rgba(255,255,255,.18) !important;
+  }
+}
+
+/* Floating bottom glass dock + richer glass across the complete desktop UI. */
+@media (min-width: 701px) {
+  #sidebar {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 24px !important;
+    left: 50% !important;
+    transform: translateX(-50%);
+    width: min(calc(100% - 96px), 1100px) !important;
+    height: 82px !important;
+    min-height: 82px;
+    margin: 0 !important;
+    padding: 0 24px !important;
+    border-radius: 30px !important;
+    /* Liquid dock body: clear translucent fill + curved edge light + dual shadow. */
+    background:
+      radial-gradient(ellipse 120% 100% at 14% 0%, rgba(255,255,255,.48), transparent 55%),
+      linear-gradient(145deg, rgba(255,255,255,.44) 0%, rgba(248,246,240,.24) 55%, rgba(255,253,248,.36) 100%) !important;
+    border: 1px solid rgba(255,255,255,.88) !important;
+    box-shadow:
+      0 28px 64px rgba(29,31,43,.26),
+      0 6px 18px rgba(29,31,43,.1),
+      inset 0 1px 0 rgba(255,255,255,1),
+      inset 0 -1px 0 rgba(255,255,255,.36),
+      inset 1px 0 0 rgba(255,255,255,.2),
+      inset -1px 0 0 rgba(255,255,255,.14) !important;
+    backdrop-filter: saturate(200%) blur(38px); -webkit-backdrop-filter: saturate(200%) blur(38px);
+  }
+  [data-theme="dark"] #sidebar {
+    background:
+      radial-gradient(ellipse 120% 100% at 14% 0%, rgba(255,255,255,.12), transparent 55%),
+      linear-gradient(145deg, rgba(72,76,98,.72) 0%, rgba(32,34,48,.6) 55%, rgba(54,56,76,.66) 100%) !important;
+    border-color: rgba(255,255,255,.26) !important;
+    box-shadow:
+      0 28px 64px rgba(0,0,0,.5),
+      0 6px 18px rgba(0,0,0,.22),
+      inset 0 1px 0 rgba(255,255,255,.26),
+      inset 0 -1px 0 rgba(255,255,255,.08),
+      inset 1px 0 0 rgba(255,255,255,.1),
+      inset -1px 0 0 rgba(255,255,255,.07) !important;
+  }
+  .v2-brand { border-right-color: rgba(255,255,255,.34) !important; }
+  [data-theme="dark"] .v2-brand { border-right-color: rgba(255,255,255,.16) !important; }
+  .v2-nav { justify-content: center; position: relative; }
+  .v2-nav-item {
+    height: 56px !important;
+    min-width: 94px;
+    padding: 0 18px !important;
+    border-radius: 19px !important;
+    position: relative;
+    z-index: 1;
+    /* Kill flat Option C / base fills — dock states share one glass family. */
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    transition:
+      background .18s ease,
+      border-color .18s ease,
+      box-shadow .18s ease,
+      transform .18s ease,
+      color .18s ease !important;
+  }
+  /* Hover: same liquid-glass family as the selection pill, quieter —
+     not a flat milky fill. Soft specular + edge rail, tiny lift. */
+  .v2-nav-item:hover:not(.is-active) {
+    /* Light dock is near-white: denser glass + soft contact shadow so hover
+       reads without leaving the material family. */
+    background:
+      radial-gradient(ellipse 140% 100% at 20% 0%, rgba(255,255,255,.72), transparent 60%),
+      linear-gradient(145deg, rgba(255,255,255,.58), rgba(246,244,238,.34)) !important;
+    border-color: rgba(255,255,255,.95) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,1),
+      inset 0 -1px 0 rgba(255,255,255,.45),
+      inset 1px 0 0 rgba(255,255,255,.35),
+      inset -1px 0 0 rgba(255,255,255,.25),
+      0 6px 16px rgba(49,47,41,.12),
+      0 1px 3px rgba(49,47,41,.08) !important;
+    transform: translateY(-1px);
+  }
+  [data-theme="dark"] .v2-nav-item:hover:not(.is-active) {
+    background: var(--glass-item-dark) !important;
+    border-color: rgba(255,255,255,.16) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.2),
+      inset 0 -1px 0 rgba(255,255,255,.06),
+      0 4px 12px rgba(0,0,0,.16) !important;
+  }
+  /* Pressed: settle into the surface — slightly deeper, no bounce. */
+  .v2-nav-item:active:not(.is-active) {
+    transform: translateY(0);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  }
+  [data-theme="dark"] .v2-nav-item:active:not(.is-active) {
+    background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02)) !important;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.35) !important;
+  }
+  /* Selection pill drifts between tabs (JS sets --nav-ind-x / --nav-ind-w).
+     Material matches --glass-item family but brighter/more defined so the
+     selected state is unmistakable without becoming a different substance. */
+  .v2-nav-indicator {
+    position: absolute;
+    left: 0; top: 50%;
+    height: 56px; width: 0;
+    border-radius: 19px;
+    transform: translateY(-50%) translateX(var(--nav-ind-x, 0px));
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    background:
+      radial-gradient(ellipse 140% 100% at 18% 0%, rgba(255,255,255,.5), transparent 58%),
+      linear-gradient(145deg, rgba(255,255,255,.52), rgba(255,252,246,.22));
+    border: 1px solid rgba(255,255,255,.78);
+    box-shadow:
+      0 6px 18px rgba(34,50,84,.14),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 -1px 0 rgba(255,255,255,.28),
+      inset 1px 0 0 rgba(255,255,255,.16),
+      inset -1px 0 0 rgba(255,255,255,.12);
+    backdrop-filter: saturate(190%) blur(16px);
+    -webkit-backdrop-filter: saturate(190%) blur(16px);
+    transition:
+      transform .28s cubic-bezier(.22,.61,.36,1),
+      width .28s cubic-bezier(.22,.61,.36,1),
+      opacity .16s ease;
+  }
+  .v2-nav-indicator.is-on { opacity: 1; width: var(--nav-ind-w, 0px); }
+  [data-theme="dark"] .v2-nav-indicator {
+    background:
+      radial-gradient(ellipse 140% 100% at 18% 0%, rgba(255,255,255,.16), transparent 58%),
+      linear-gradient(145deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
+    border-color: rgba(255,255,255,.28);
+    box-shadow:
+      0 6px 18px rgba(0,0,0,.2),
+      inset 0 1px 0 rgba(255,255,255,.28),
+      inset 0 -1px 0 rgba(255,255,255,.08),
+      inset 1px 0 0 rgba(255,255,255,.1),
+      inset -1px 0 0 rgba(255,255,255,.07);
+  }
+  /* Active item is the label only — the drifting pill supplies the material.
+     Hover/press must not stack a second fill on top of the pill. */
+  .v2-nav-item.is-active,
+  .v2-nav-item.is-active:hover,
+  .v2-nav-item.is-active:active {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .v2-top-right { margin-left: 0; }
+  /* Clear the floating dock (82px + 24px inset + breathing room) so content
+     can always be scrolled fully out from under the glass pill. */
+  .content-area { padding-bottom: 180px !important; }
+  /* #main (not html) is the scroll container — anchor jumps must clear the dock. */
+  html, #main { scroll-padding-bottom: 140px; }
+
+  /* Glass treatment extends to small UI: controls, chips, inputs, timers, and cards. */
+  .btn, .view-btn, .todo-add-btn, .todo-input-row button, .icon-btn,
+  .input, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), select, textarea, .checkbox-item, .v2-chip,
+  .todo-item, .chapter-row, .subject-card, .todo-column, .timer-card,
+  .focus-card, .exam-card, .settings-card, .activity-item, .note-card,
+  .sl-exam-picker-panel, .cselect-menu, .ccal {
+    backdrop-filter: saturate(175%) blur(20px);
+    -webkit-backdrop-filter: saturate(175%) blur(20px);
+  }
+  .btn.secondary, .view-btn, .icon-btn, .checkbox-item, .v2-chip,
+  .todo-item, .activity-item, .note-card {
+    background: linear-gradient(145deg, rgba(255,255,255,.44), rgba(255,252,246,.18)) !important;
+    border: 1px solid rgba(255,255,255,.66) !important;
+    box-shadow: 0 7px 18px rgba(49,47,41,.07), inset 0 1px 0 rgba(255,255,255,.82) !important;
+  }
+  [data-theme="dark"] .btn.secondary, [data-theme="dark"] .view-btn,
+  [data-theme="dark"] .icon-btn, [data-theme="dark"] .checkbox-item,
+  [data-theme="dark"] .v2-chip, [data-theme="dark"] .todo-item,
+  [data-theme="dark"] .activity-item, [data-theme="dark"] .note-card {
+    background: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.045)) !important;
+    border-color: rgba(180,186,220,.24) !important;
+    box-shadow: 0 7px 18px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.12) !important;
+    color: #f5f6fb !important;
+  }
+  /* Segmented / secondary controls: never black text on dark glass. */
+  [data-theme="dark"] .seg-btn, [data-theme="dark"] .btn.secondary,
+  [data-theme="dark"] .btn.preset {
+    color: #e8eaf2 !important;
+  }
+  [data-theme="dark"] .seg-btn.is-active, [data-theme="dark"] .btn.secondary.is-active {
+    background: linear-gradient(165deg, #3c4150, #1a1c24) !important;
+    color: #f5f6fb !important;
+    border-color: rgba(255,255,255,.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,0,0,.25) !important;
+  }
+  .input, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), select, textarea {
+    background: linear-gradient(145deg, rgba(255,255,255,.44), rgba(255,252,246,.22)) !important;
+    border-color: rgba(255,255,255,.68) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.84), 0 3px 10px rgba(49,47,41,.035) !important;
+  }
+  /* Match the light rule's :not() specificity — a bare `[data-theme=dark] input`
+     loses to `input:not([type=checkbox])…` and let light glass leak into dark. */
+  [data-theme="dark"] .input,
+  [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
+  [data-theme="dark"] select, [data-theme="dark"] textarea {
+    background: linear-gradient(145deg, rgba(255,255,255,.1), rgba(255,255,255,.035)) !important;
+    border-color: rgba(180,186,220,.26) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important;
+    color: #f5f6fb !important;
+  }
+  /* Placeholder must stay readable over glass inputs (task field, etc.). */
+  .input::placeholder, input::placeholder, textarea::placeholder {
+    color: #63615B !important;
+    opacity: 1 !important;
+  }
+  [data-theme="dark"] .input::placeholder,
+  [data-theme="dark"] input::placeholder,
+  [data-theme="dark"] textarea::placeholder {
+    color: #9A9CB0 !important;
+    opacity: 1 !important;
+  }
+  /* Primary shadow is neutral/ambient — blue glow removed with the blue fill. */
+  .btn:not(.secondary), .todo-add-btn, .todo-input-row button {
+    box-shadow: 0 8px 22px rgba(10,10,14,.26), inset 0 1px 0 rgba(255,255,255,.16) !important;
+  }
+  .sl-exam-picker-panel, .cselect-menu, .ccal {
+    background: color-mix(in srgb, var(--ios-card) 68%, transparent) !important;
+    border: 1px solid rgba(255,255,255,.78) !important;
+    box-shadow: 0 24px 60px rgba(28,30,40,.2), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  }
+  [data-theme="dark"] .sl-exam-picker-panel, [data-theme="dark"] .cselect-menu,
+  [data-theme="dark"] .ccal {
+    border-color: rgba(255,255,255,.2) !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  }
+
+  /* Contrast fixes from desktop review: active labels remain legible over glass. */
+  .v2-nav-item.is-active, .v2-nav-item.is-active .v2-i {
+    color: #2459c4 !important;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+  [data-theme="dark"] .v2-nav-item.is-active,
+  [data-theme="dark"] .v2-nav-item.is-active .v2-i {
+    color: #dce7ff !important;
+    text-shadow: 0 1px 5px rgba(0,0,0,.4);
+  }
+
+  /* Re-assert the shared glass material on every panel class (including
+     timer/settings cards) so nothing falls back to an opaque Option C fill. */
+  .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+  .reg-subjects, .v2-stat, .overview-card, .focus-card, .exam-card,
+  .insights-card, .timer-card, .settings-card,
+  .v2-subject, .v2-quick-card {
+    background: var(--glass-fill) !important;
+    backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+    -webkit-backdrop-filter: saturate(var(--glass-sat)) blur(var(--glass-blur));
+    border-color: var(--glass-border) !important;
+    box-shadow: var(--glass-shadow), var(--glass-edge) !important;
+  }
+  [data-theme="dark"] .card, [data-theme="dark"] .subject-card,
+  [data-theme="dark"] .todo-column, [data-theme="dark"] .chapter-row,
+  [data-theme="dark"] .welcome-message, [data-theme="dark"] .reg-subjects,
+  [data-theme="dark"] .v2-stat, [data-theme="dark"] .overview-card,
+  [data-theme="dark"] .focus-card, [data-theme="dark"] .exam-card,
+  [data-theme="dark"] .insights-card, [data-theme="dark"] .timer-card,
+  [data-theme="dark"] .settings-card,
+  [data-theme="dark"] .v2-subject, [data-theme="dark"] .v2-quick-card {
+    background: var(--glass-fill-dark) !important;
+    border-color: var(--glass-border-dark) !important;
+    box-shadow: var(--glass-shadow-dark), var(--glass-edge-dark) !important;
+  }
+
+  /* Subject cards & quick tiles: glass in every interactive state.
+     Hover opens the material slightly + soft ambient — no heavy black shadow. */
+  .v2-subject:hover, .v2-quick-card:hover {
+    background: linear-gradient(135deg, rgba(255,255,255,.58), rgba(255,252,246,.3)) !important;
+    border-color: rgba(255,255,255,.9) !important;
+    box-shadow: 0 12px 32px rgba(56,51,43,.12), 0 2px 8px rgba(56,51,43,.05),
+      inset 0 1px 0 rgba(255,255,255,.98) !important;
+    transform: translateY(-1px);
+  }
+  [data-theme="dark"] .v2-subject:hover, [data-theme="dark"] .v2-quick-card:hover {
+    background: linear-gradient(135deg, rgba(70,76,100,.56), rgba(30,34,50,.44)) !important;
+    border-color: rgba(210,216,245,.32) !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.14),
+      inset 0 1px 0 rgba(255,255,255,.18) !important;
+    transform: translateY(-1px);
+  }
+  .v2-subject:focus-visible, .v2-quick-card:focus-visible,
+  .subject-card:focus-visible, .v2-chip:focus-visible {
+    outline: 3px solid var(--ios-blue) !important;
+    outline-offset: 2px !important;
+  }
+  .v2-subject:disabled, .v2-quick-card:disabled,
+  .subject-card:disabled, .v2-chip:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    box-shadow: none !important;
+  }
+
+  /* Inputs in the timer's custom number steppers previously retained hard white borders. */
+  .cnum .input, .cnum input, .focus-target-input {
+    background: linear-gradient(145deg, rgba(255,255,255,.56), rgba(255,255,255,.26)) !important;
+    color: var(--v2-ink) !important;
+    border: 1px solid rgba(255,255,255,.64) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.76) !important;
+  }
+  [data-theme="dark"] .cnum .input, [data-theme="dark"] .cnum input,
+  [data-theme="dark"] .focus-target-input {
+    background: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.045)) !important;
+    color: #f5f6fb !important;
+    border-color: rgba(255,255,255,.2) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.11) !important;
+  }
+  .cnum-btn {
+    background: rgba(255,255,255,.28) !important;
+    color: var(--v2-ink) !important;
+    border-color: rgba(255,255,255,.3) !important;
+  }
+  [data-theme="dark"] .cnum-btn {
+    background: rgba(255,255,255,.07) !important;
+    color: #e8eaf0 !important;
+    border-color: rgba(255,255,255,.13) !important;
+  }
+
+  /* Primary actions: restrained near-black / charcoal with tonal gradient and
+     edge highlight — not bright blue, not flat featureless black. Armed (red)
+     and danger buttons keep their own treatments. */
+  .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed), .todo-add-btn, .todo-input-row button {
+    background: linear-gradient(165deg, #2e3038, #0d0e12) !important;
+    color: #f7f7f8 !important;
+    border: 1px solid rgba(255,255,255,.16) !important;
+    box-shadow: 0 8px 22px rgba(10,10,14,.3), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.4) !important;
+  }
+  .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed):hover,
+  .todo-add-btn:hover, .todo-input-row button:hover {
+    background: linear-gradient(165deg, #3a3d48, #16171c) !important;
+    box-shadow: 0 10px 26px rgba(10,10,14,.34), inset 0 1px 0 rgba(255,255,255,.24), inset 0 -1px 0 rgba(0,0,0,.4) !important;
+  }
+  .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed):active,
+  .todo-add-btn:active, .todo-input-row button:active {
+    background: linear-gradient(165deg, #1a1b21, #0a0b0e) !important;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  }
+  /* Dark theme: lift the charcoal slightly so it reads against dark glass. */
+  [data-theme="dark"] .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed),
+  [data-theme="dark"] .todo-add-btn, [data-theme="dark"] .todo-input-row button {
+    background: linear-gradient(165deg, #3c4150, #181a22) !important;
+    color: #f5f6fb !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.45) !important;
+  }
+  [data-theme="dark"] .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed):hover,
+  [data-theme="dark"] .todo-add-btn:hover, [data-theme="dark"] .todo-input-row button:hover {
+    background: linear-gradient(165deg, #4a5062, #20232d) !important;
+    box-shadow: 0 10px 28px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.45) !important;
+  }
+  [data-theme="dark"] .btn:not(.secondary):not(.preset):not(.danger):not(.is-armed):active,
+  [data-theme="dark"] .todo-add-btn:active, [data-theme="dark"] .todo-input-row button:active {
+    background: linear-gradient(165deg, #22242e, #101218) !important;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1) !important;
+  }
+  .btn.preset {
+    background: linear-gradient(145deg, rgba(255,255,255,.46), rgba(255,255,255,.18)) !important;
+    color: var(--v2-ink) !important;
+    border: 1px solid rgba(255,255,255,.62) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.72) !important;
+  }
+  [data-theme="dark"] .btn.preset {
+    background: linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.035)) !important;
+    color: #e9ebf2 !important;
+    border-color: rgba(255,255,255,.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
+  }
+}
+
+/* The dock wraps to two rows at 701–1024px (brand+settings above the nav
+   row). Breakpoint is 1024 rather than 1180 so browser zoom on a typical
+   laptop (120% ≈ 1138 CSS px on a 1366 window) stays in the single-row
+   dock — the old 1180 cut-over made the glass pill change shape mid-zoom.
+   Its fixed 82px height would clip that wrap and spill content outside
+   the pill — let it grow, and give content matching clearance so the last
+   card isn't hidden behind the taller dock. Scoped to 701px+ so it never
+   touches the phone header (<=700px keeps ios.css's 58px sticky bar). */
+@media (min-width: 701px) and (max-width: 1024px) {
+  #sidebar { height: auto !important; min-height: 82px; }
+  .content-area { padding-bottom: 200px !important; }
+}
+
+/* Reduced motion: this file's !important transition outranks the global
+   .01ms reset in ios.css — neutralize it here so hover lifts don't animate. */
+@media (prefers-reduced-motion: reduce) {
+  .v2-nav-item { transition: none !important; }
+  .v2-nav-indicator { transition: none !important; }
+}

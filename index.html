@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" data-sl-build="8.37">
+<html lang="en" data-sl-build="8.38">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#111111">
     <!-- Keep local and session storage separate, including in restricted previews. -->
     <script>
@@ -61,8 +61,12 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <title>StudyLeague — Home</title>
 
-    <!-- Fonts / Icons (matching YT-DLP) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet">
+    <!-- Fonts / Icons (matching YT-DLP). If the stylesheet itself cannot load
+         (blocked CDN, offline first visit), degrade ligature icons to neutral
+         shapes instead of showing raw words like "settings" as text. -->
+    <link id="slFontsLink" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet"
+          onload="window.__slFontsLoaded = 1"
+          onerror="window.__slFontsFailed = 1; document.documentElement.classList.add('v2-noiconfont')">
 
     <style>
         :root {
@@ -155,7 +159,7 @@
 
         body {
             font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-            background: radial-gradient(circle at top left, #f5f7ff 0, var(--bg-main) 40%);
+            background: radial-gradient(circle at top left, #eef0f4 0, var(--bg-main) 40%);
             color: var(--text-main);
             display: flex;
             height: 100vh;
@@ -389,7 +393,7 @@
                top header scrolls away instead of staying pinned. */
             overflow-y: auto;
             min-height: 0;
-            background: radial-gradient(circle at top left, #f5f7ff 0, var(--bg-main) 40%);
+            background: radial-gradient(circle at top left, #eef0f4 0, var(--bg-main) 40%);
             position: relative;
             transition: background 0.3s ease;
         }
@@ -792,6 +796,7 @@
         .todo-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
         .todo-input-row input {
             flex: 1;
+            min-width: 0; /* let the field shrink below its intrinsic width on narrow screens */
             padding: 10px 14px;
             border-radius: var(--radius-lg);
             border: none;
@@ -913,7 +918,7 @@
             box-shadow: var(--shadow-soft);
             border: 1px solid rgba(148, 163, 184, 0.12);
         }
-        .welcome-message h3 {
+        .welcome-message h2, .welcome-message h3 {
             font-size: 1.35em;
             margin-bottom: 10px;
             color: var(--text-main);
@@ -1605,21 +1610,22 @@
            PC-first. Appended last so it overrides the original theme.
            ============================================================ */
         :root {
-            --bg-main: #FFFFFF;
-            --bg-card: #FFFFFF;
-            --bg-input: #F7F7F5;
-            --bg-input-focus: #FFFFFF;
-            --bg-chip: #F7F7F5;
+            /* Soft warm off-white palette — replaces stark #FFFFFF to reduce eye strain. */
+            --bg-main: #F4F1EB;
+            --bg-card: #FBF9F5;
+            --bg-input: #EFECE5;
+            --bg-input-focus: #FBF9F5;
+            --bg-chip: #EFECE5;
             --bg-chip-success: #EAF7EE;
             --bg-chip-error: #FDECEC;
             --primary: #111111;
             --primary-dark: #000000;
             --text-main: #111111;
-            --text-muted: #71716B;
-            --text-soft: #71716B;
+            --text-muted: #6B6963;
+            --text-soft: #6B6963;
             --success: #15803D;
             --error: #DC2626;
-            --icon-bg: #F7F7F5;
+            --icon-bg: #EFECE5;
             --icon-color: #55534E;
             --accent-primary-text: #FFFFFF;
             --shadow-soft: 0 0 0 rgba(0,0,0,0);
@@ -1629,27 +1635,28 @@
             --radius-lg: 12px;
             --radius-md: 10px;
             --radius-sm: 8px;
-            --toggle-bg: #E8E8E6;
+            --toggle-bg: #E4E1DA;
             --toggle-bg-active: #111111;
             --accent-gold: #5E6AD2;
-            --l5c-border: #E8E8E6;
+            --l5c-border: #E0DDD5;
             --l5c-indigo: #5E6AD2;
         }
         [data-theme="dark"] {
-            --bg-main: #0F0F10;
-            --bg-card: #171718;
-            --bg-input: #222224;
-            --bg-input-focus: #222224;
-            --bg-chip: #222224;
+            /* Deep navy-plum dark base — comfortable, not pure black. */
+            --bg-main: #0E0F16;
+            --bg-card: #161823;
+            --bg-input: #1C1E2B;
+            --bg-input-focus: #1C1E2B;
+            --bg-chip: #1C1E2B;
             --primary: #F5F5F4;
             --primary-dark: #FFFFFF;
             --text-main: #F5F5F4;
-            --text-muted: #A3A3A3;
-            --text-soft: #A3A3A3;
-            --icon-bg: #222224;
-            --icon-color: #A3A3A3;
+            --text-muted: #A8A9B8;
+            --text-soft: #A8A9B8;
+            --icon-bg: #1C1E2B;
+            --icon-color: #A8A9B8;
             --accent-primary-text: #111111;
-            --l5c-border: #2A2A2C;
+            --l5c-border: #2E3042;
         }
         body, #main, [data-theme="dark"] #main { background: var(--bg-main); }
         #sidebar {
@@ -1717,7 +1724,7 @@
             border-radius: var(--radius-sm); box-shadow: none !important; font-weight: 600;
         }
         .btn:hover, .todo-add-btn:hover, .view-btn:hover { transform: none; box-shadow: none !important; background: #000000; }
-        [data-theme="dark"] .btn, [data-theme="dark"] .todo-add-btn, [data-theme="dark"] .view-btn { background: #F5F5F4; color: #111111; border-color: #F5F5F4; }
+        [data-theme="dark"] .btn, [data-theme="dark"] .todo-add-btn, [data-theme="dark"] .view-btn { background: #1A1C24; color: #F5F5F4; border-color: #2E3042; }
         .btn.secondary, .btn.preset {
             background: var(--bg-card); color: var(--text-main); border: 1px solid var(--l5c-border);
         }
@@ -1843,7 +1850,7 @@
         .settings-content { max-width:680px; width:calc(100% - 40px); max-height:88vh; overflow-y:auto; text-align:left; }
         .settings-body { display:grid; gap:18px; }
         .settings-section { border:1px solid var(--l5c-border); border-radius:var(--radius-lg); padding:16px; }
-        .settings-section h4 { font-size:.95rem; letter-spacing:-.01em; margin-bottom:10px; }
+        .settings-section h2, .settings-section h4 { font-size:.95rem; letter-spacing:-.01em; margin-bottom:10px; }
         .settings-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:7px 0; font-size:.92rem; font-weight:550; }
         .settings-row small, .settings-check small { color:var(--text-muted); font-weight:500; }
         .settings-check { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:7px 0; font-size:.92rem; font-weight:550; cursor:pointer; }
@@ -1852,7 +1859,7 @@
         .settings-grid2 label { display:grid; gap:6px; font-size:.85rem; font-weight:600; color:var(--text-muted); }
         .seg-group, .accent-group { display:flex; gap:7px; align-items:center; }
         .seg-btn.is-active { background:#111 !important; color:#fff !important; border-color:#111 !important; }
-        [data-theme="dark"] .seg-btn.is-active { background:#F5F5F4 !important; color:#111 !important; }
+        [data-theme="dark"] .seg-btn.is-active { background:#2A2D38 !important; color:#F5F5F4 !important; border-color:#3C4152 !important; }
         .accent-dot { width:26px; height:26px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
         .accent-dot.is-active { border-color:var(--text-main); box-shadow:0 0 0 2px var(--bg-card) inset; }
         .danger-zone { border-color:rgba(220,38,38,.35); }
@@ -2300,7 +2307,10 @@ body{ display: flex; flex-direction: column; height: 100vh; }
     display: block;
 }
 .content-area > * { margin-bottom: 0 !important; }
-#chapterList{ display: grid; gap: 24px; }
+/* minmax(0,1fr) instead of the implicit `auto` track: grid items (e.g. the
+   to-do board's 320px floor) could otherwise force the track wider than the
+   container and create horizontal scrolling on narrow phones. */
+#chapterList{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 #chapterList > * { margin: 0 !important; }
 
 /* hero only where it belongs */
@@ -2575,10 +2585,10 @@ select.input{ padding-right: 38px !important; }
     margin: 0 !important;
 }
 .settings-section:last-child{ border-bottom: 0 !important; padding-bottom: 8px !important; }
-.settings-section h4:first-child{ margin-top: 0 !important; }
+.settings-section h2:first-child, .settings-section h4:first-child{ margin-top: 0 !important; }
 input[type="checkbox"], input[type="radio"]{ accent-color: var(--v2-accent); width: 18px; height: 18px; cursor: pointer; }
 .reg-subject{ padding: 10px 12px; border-radius: 10px; border: 1px solid var(--v2-line); display: flex; align-items: center; gap: 9px; font-size: .88rem; font-weight: 600; }
-.settings-section h4{
+.settings-section h2, .settings-section h4{
     font-size: .68rem !important; font-weight: 800 !important; letter-spacing: .1em;
     text-transform: uppercase; color: var(--v2-muted) !important; margin-bottom: 14px !important;
 }
@@ -2624,7 +2634,7 @@ input[type="checkbox"], input[type="radio"]{ accent-color: var(--v2-accent); wid
    V2 NATIVE PAGES (built by the redesign layer)
    ========================================================================== */
 .v2-page-head{ display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.v2-page-head h3{ font-size: 1.02rem; font-weight: 780; letter-spacing: -0.02em; margin: 0; }
+.v2-page-head h2, .v2-page-head h3{ font-size: 1.02rem; font-weight: 780; letter-spacing: -0.02em; margin: 0; }
 .v2-page-head p{ margin: 6px 0 0; font-size: .87rem; color: var(--v2-muted); font-weight: 500; }
 .v2-count{ font-size: .8rem; font-weight: 700; color: var(--v2-muted); }
 .v2-back-btn{
@@ -2747,13 +2757,16 @@ body.v2-nav-open .v2-scrim{ opacity: 1; pointer-events: auto; }
     .main-header{ padding: 24px 20px 2px !important; }
     .main-header h1{ font-size: 1.68rem !important; }
     .content-area{ padding: 18px 20px 72px !important; }
-    .l5c-hero{ grid-template-columns: 1fr !important; justify-items: start; gap: 22px; padding: 24px !important; }
+    .l5c-hero{ grid-template-columns: minmax(0, 1fr) !important; justify-items: start; gap: 22px; padding: 24px !important; }
     .l5c-ring{ width: 116px !important; height: 116px !important; flex: 0 0 116px !important; }
     .l5c-ring span{ width: 94px !important; height: 94px !important; font-size: 1.3rem !important; }
-    .l5c-hero-stats{ grid-template-columns: repeat(3, 1fr); width: 100%; }
+    .l5c-hero-stats{ grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
     .l5c-hero-stat{ padding: 0 14px; }
     .l5c-hero-stat b{ font-size: 1.22rem !important; }
-    .overview-grid, .v2-grid, .v2-quick{ grid-template-columns: 1fr !important; }
+    /* fixed-width columns can't hold "chapters left overall" on one line —
+       let the label wrap instead of letting nowrap clip it at the card edge */
+    .l5c-hero-stat span{ white-space: normal; }
+    .overview-grid, .v2-grid, .v2-quick, .todo-board{ grid-template-columns: minmax(0, 1fr) !important; }
     .settings-grid2{ grid-template-columns: 1fr !important; }
     .card{ padding: 20px !important; }
     .modal-content{ width: calc(100% - 24px); max-height: 92vh; }
@@ -2772,31 +2785,31 @@ body.v2-nav-open .v2-scrim{ opacity: 1; pointer-events: auto; }
    Shadows removed (hover = border + 1px shadow at most)
    ========================================================================== */
 :root{
-    --c-page:#FFFFFF;
-    --c-bar:#FBFBFA;
-    --c-bg:#FFFFFF;
-    --c-line:#E8E8E6;
-    --c-line-strong:#D8D8D3;
+    --c-page:#F4F1EB;
+    --c-bar:#F9F7F2;
+    --c-bg:#FBF9F5;
+    --c-line:#E2DFD7;
+    --c-line-strong:#D0CDC4;
     --c-ink:#111111;
     --c-ink-2:#55534E;
-    --c-ink-3:#8A8A85;
-    --c-fill:#F7F7F5;
-    --c-hover:#F1F1EE;
+    --c-ink-3:#6B6963;
+    --c-fill:#EFECE5;
+    --c-hover:#EAE7DF;
     --c-active:#111111;
     --c-active-ink:#FFFFFF;
     --c-danger:#B42318;
 }
 [data-theme="dark"]{
-    --c-page:#0F0F10;
-    --c-bar:#131314;
-    --c-bg:#171718;
-    --c-line:#2A2A2C;
-    --c-line-strong:#3A3A3D;
+    --c-page:#0E0F16;
+    --c-bar:#12141D;
+    --c-bg:#161823;
+    --c-line:#2E3042;
+    --c-line-strong:#3C3F55;
     --c-ink:#F5F5F4;
-    --c-ink-2:#C9C9C5;
-    --c-ink-3:#A3A3A3;
-    --c-fill:#222224;
-    --c-hover:#262628;
+    --c-ink-2:#C9CAD6;
+    --c-ink-3:#A8A9B8;
+    --c-fill:#1C1E2B;
+    --c-hover:#222433;
     --c-active:#F5F5F4;
     --c-active-ink:#111111;
     --c-danger:#FF7B72;
@@ -3170,7 +3183,7 @@ body{ background:var(--c-page) !important; color:var(--c-ink); }
 }
 .v2-chip:hover{ background:var(--c-active) !important; color:var(--c-active-ink) !important; border-color:var(--c-active) !important; }
 .v2-muted-note{ color:var(--c-ink-3) !important; font-size:.76rem !important; }
-.v2-page-head h3{ font-size:.96rem !important; font-weight:700 !important; }
+.v2-page-head h2, .v2-page-head h3{ font-size:.96rem !important; font-weight:700 !important; }
 .v2-page-head p{ font-size:.82rem !important; color:var(--c-ink-3) !important; }
 .v2-count{ font-size:.77rem !important; color:var(--c-ink-3) !important; font-weight:600; }
 .v2-notice{
@@ -3239,7 +3252,7 @@ body{ background:var(--c-page) !important; color:var(--c-ink); }
 .modal-title{ font-size:1rem !important; font-weight:700 !important; }
 .settings-body{ padding:6px 22px 22px !important; }
 .settings-section{ border-bottom:1px solid var(--c-line) !important; padding:18px 0 20px !important; }
-.settings-section h4{ color:var(--c-ink-3) !important; font-size:.66rem !important; letter-spacing:.1em; }
+.settings-section h2, .settings-section h4{ color:var(--c-ink-3) !important; font-size:.66rem !important; letter-spacing:.1em; }
 .settings-row, .settings-check{ font-weight:500 !important; font-size:.88rem !important; }
 .settings-check span small{ color:var(--c-ink-3) !important; }
 .close-btn{
@@ -4396,65 +4409,8 @@ tr.sl-ghost{ display:none !important; }
 #l5cHero.sl-section-progress #heroSub { margin-top:0 !important; color:var(--text-main) !important; font-weight:700 !important; }
 #l5cHero.sl-section-progress #progress-stats { display:block; margin-top:9px; }
 </style>
-<style id="sl-social-nav-css">
-/* Social shell: visible focus, current-page semantics, and a compact mobile dock. */
-.v2-nav-item:focus-visible, .v2-icon-btn:focus-visible {
-    outline: 2px solid var(--v2-accent, #5E6AD2) !important;
-    outline-offset: 2px;
-}
-@media (max-width:700px) {
-    #sidebar {
-        height:58px !important;
-        min-height:58px;
-        flex-wrap:nowrap !important;
-        gap:8px !important;
-        padding:8px 12px !important;
-    }
-    .v2-nav {
-        position:fixed !important;
-        z-index:80 !important;
-        left:0; right:0; bottom:0;
-        order:0 !important;
-        width:100%;
-        height:calc(62px + env(safe-area-inset-bottom));
-        flex:0 0 auto !important;
-        align-items:stretch !important;
-        padding:4px 8px calc(4px + env(safe-area-inset-bottom)) !important;
-        background:var(--v2-card, #fff);
-        border-top:1px solid var(--v2-line, #e5e7eb);
-        box-shadow:0 -8px 24px rgba(15,23,42,.08);
-        overscroll-behavior-x:contain;
-        -webkit-overflow-scrolling:touch;
-    }
-    .v2-group { align-items:stretch !important; }
-    .v2-group + .v2-group { margin-left:4px !important; padding-left:6px !important; }
-    .v2-nav-item {
-        min-width:64px;
-        height:52px !important;
-        padding:3px 8px !important;
-        gap:2px !important;
-        flex-direction:column;
-        justify-content:center;
-        border-radius:10px !important;
-        font-size:10px !important;
-        line-height:1.1;
-    }
-    .v2-nav-item .v2-i { width:19px !important; height:19px !important; }
-    .v2-nav-item span { font-size:9px; }
-    .content-area { padding-bottom:calc(94px + env(safe-area-inset-bottom)) !important; }
-    #main { min-height:0; }
-}
-@media (max-width:380px) {
-    .v2-brand-logo { width:29px; height:29px; flex-basis:29px; }
-    .v2-brand-name { font-size:.84rem !important; }
-    .v2-brand { gap:7px; }
-    .v2-top-right { gap:4px !important; }
-    .v2-brand-actions { gap:4px !important; }
-}
-@media (prefers-reduced-motion:reduce) {
-    .v2-nav-item, .v2-avatar-btn { transition:none !important; }
-}
-</style>
+    <link rel="stylesheet" href="ios.css">
+    <link rel="stylesheet" href="desktop-glass.css">
 </head>
 <body>
 
@@ -4595,7 +4551,7 @@ tr.sl-ghost{ display:none !important; }
                 </div>
             </div>
             <div class="sidebar-footer">
-                <button id="settingsBtn" class="settings-btn" title="App settings"><span class="material-symbols-rounded" style="font-size:18px;">settings</span> Settings</button>
+                <button id="settingsBtn" class="settings-btn" title="App settings" aria-label="Settings"><span class="material-symbols-rounded" style="font-size:18px;">settings</span> Settings</button>
             </div>
     </div>
 </div>
@@ -4764,7 +4720,7 @@ tr.sl-ghost{ display:none !important; }
                and a stale browser cache look identical from here. Ask the site
                what it is actually serving and say which one it is. */
             (function () {
-                var SW_CACHE = 'studyleague-v56';
+                var SW_CACHE = 'studyleague-v57';
                 function num(v) {
                     var p = String(v || '').split('.');
                     return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0);
@@ -11984,14 +11940,30 @@ var LEAGUE_FIREBASE_CONFIG = {
        degrade the app's own ligature icons to neutral shapes instead of words */
     (function iconFontGuard() {
         function check() {
+            /* A failed stylesheet means no @font-face will arrive, and fonts.check()
+               can otherwise report true vacuously. Keep the icon fallback active. */
+            if (window.__slFontsFailed) {
+                document.documentElement.classList.add('v2-noiconfont');
+                return;
+            }
             var missing = false;
             try {
-                if (document.fonts && document.fonts.check) missing = !document.fonts.check('24px "Material Symbols Rounded"');
+                if (window.__slFontsLoaded) {
+                    if (document.fonts && document.fonts.check) missing = !document.fonts.check('24px "Material Symbols Rounded"');
+                } else {
+                    missing = true;
+                }
             } catch (e) { missing = false; }
             if (missing) document.documentElement.classList.add('v2-noiconfont');
+            else document.documentElement.classList.remove('v2-noiconfont');
         }
         setTimeout(check, 1400);
         setTimeout(check, 3500);
+        var link = document.getElementById('slFontsLink');
+        if (link) link.addEventListener('load', check);
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+            document.fonts.ready.then(check).catch(function () {});
+        }
     })();
 
     // mobile drawer

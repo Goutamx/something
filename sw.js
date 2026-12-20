@@ -1,6 +1,6 @@
-// StudyLeague service worker - build 8.37 (offline app shell)
-const CACHE = 'studyleague-v56';
-const ASSETS = ['./', './index.html', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './studyleague-logo.png'];
+// StudyLeague service worker - build 8.38 (offline app shell)
+const CACHE = 'studyleague-v57';
+const ASSETS = ['./', './index.html', './ios.css', './desktop-glass.css', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './studyleague-logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
