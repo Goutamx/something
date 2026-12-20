@@ -4416,7 +4416,9 @@ tr.sl-ghost{ display:none !important; }
     --laya-muted: #6E6E73;
     --laya-line: #E5E5EA;
     --laya-hairline: rgba(17, 17, 17, .08);
-    --laya-glass: rgba(250, 250, 250, .72);
+    --laya-glass: rgba(250, 250, 250, .50);
+    --laya-rim: rgba(0, 0, 0, .10);
+    --laya-lift: 0 10px 30px -12px rgba(0, 0, 0, .18);
     --laya-press: .97;
     --laya-tap: .16s;
     --laya-ease: cubic-bezier(.2, .9, .25, 1.2);
@@ -4429,7 +4431,9 @@ tr.sl-ghost{ display:none !important; }
     --laya-muted: #8E8E93;
     --laya-line: #2C2C2E;
     --laya-hairline: rgba(255, 255, 255, .10);
-    --laya-glass: rgba(18, 18, 18, .62);
+    --laya-glass: rgba(18, 18, 18, .50);
+    --laya-rim: rgba(255, 255, 255, .12);
+    --laya-lift: 0 4px 24px rgba(0, 0, 0, .35);
 }
 
 /* --------------------------------------------------------------- typography
@@ -4443,24 +4447,88 @@ tr.sl-ghost{ display:none !important; }
 }
 .l5c-hero-sub { font-weight: 550 !important; letter-spacing: -.015em !important; }
 
-/* ------------------------------------------------------------ frosted glass
-   Laya's chrome is translucent — the page blurs through the bars. */
+/* ----------------------------------------------------------- liquid glass
+   Laya draws this in Modifier.liquidGlass (LiquidGlass.kt). Eight layers:
+
+     1. the app backdrop, captured
+     2. colorControls(saturation = 1.5)
+     3. blur(8dp)
+     4. lens refraction — height 24dp, amount 24dp, depth + chromatic aberration
+     5. a 40%-opacity surface tint: #FAFAFA light, #121212 dark
+     6. Highlight.Default — white at 50%, BlendMode.Plus, 45°, falloff 1
+     7. Shadow.Default — 24dp, offset y 4dp, black at 10%
+     8. a 0.5dp hairline rim — white at 10% dark, black at 8% light
+
+   Layer 4 has no CSS equivalent and is the one layer dropped. The highlight is
+   painted as the top background layer rather than a true Plus blend, which is
+   close over a mid-tone page.
+
+   Laya only puts this on surfaces that float over content — the nav bar and the
+   mini player — so .main-header is sticky: content has to actually scroll
+   underneath for the glass to have something to refract. */
+#sidebar, .main-header, .sl-jump, .sl-sheet, .modal-content, .sl-gate-card,
+.v2-nav {
+    background:
+        linear-gradient(135deg,
+            rgba(255, 255, 255, .55) 0%,
+            rgba(255, 255, 255, .16) 26%,
+            rgba(255, 255, 255, 0) 58%),
+        var(--laya-glass) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(1.5) brightness(1.02) !important;
+    backdrop-filter: blur(16px) saturate(1.5) brightness(1.02) !important;
+    box-shadow:
+        inset 0 0 0 .5px var(--laya-rim),
+        inset 0 1px 0 rgba(255, 255, 255, .28),
+        var(--laya-lift) !important;
+}
 #sidebar {
-    background: var(--laya-glass) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
     border-right: 1px solid var(--laya-hairline) !important;
-    box-shadow: none !important;
 }
 .sidebar-header, [data-theme="dark"] .sidebar-header {
     background: transparent !important;
     border-bottom: 1px solid var(--laya-hairline) !important;
 }
+/* The frosted bar only means anything if content moves beneath it. */
 .main-header {
-    background: var(--laya-glass) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(1.5);
-    backdrop-filter: blur(20px) saturate(1.5);
-    border-bottom: 1px solid var(--laya-hairline) !important;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+/* Sheets and popups get the rim but not the 16px blur — they are small, and the
+   scrim behind them is already blurred. */
+.sl-jump, .sl-sheet, .modal-content, .sl-gate-card {
+    -webkit-backdrop-filter: blur(10px) saturate(1.4) !important;
+    backdrop-filter: blur(10px) saturate(1.4) !important;
+}
+/* Laya's signature surface is the floating glass tab bar. Above the top-bar
+   breakpoint StudyLeague's nav is a narrow strip down the sidebar — the same
+   shape, so it gets the same treatment, with the active tab as a solid pill
+   inside it. Scoped to that breakpoint so the 66px top bar keeps its flat row. */
+@media (min-width: 1181px) {
+    .v2-nav {
+        border-radius: 999px !important;
+        padding: 4px !important;
+        margin: 10px 10px 0 !important;
+        gap: 4px !important;
+    }
+}
+/* "Reduce motion" is the app's existing off-switch for expensive effects. */
+body.no-motion #sidebar,
+body.no-motion .main-header,
+body.no-motion .sl-jump,
+body.no-motion .sl-sheet,
+body.no-motion .modal-content,
+body.no-motion .sl-gate-card,
+body.no-motion .v2-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    #sidebar, .main-header, .sl-jump, .sl-sheet, .modal-content, .sl-gate-card,
+    .v2-nav {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 /* ----------------------------------------------------------------- buttons
