@@ -18,6 +18,11 @@ const navSourceEnd = html.indexOf("    var brandActions = $('v2BrandActions');",
 assert.notEqual(navSourceStart, -1, 'Community navigation code exists');
 assert.notEqual(navSourceEnd, -1, 'navigation test boundary exists');
 const communitySource = html.slice(navSourceStart, navSourceEnd);
+const chromeSourceStart = html.indexOf('    /* On wide screens, bring the brand and account controls');
+const chromeSourceEnd = html.indexOf('    /* if the Material Symbols font is unavailable', chromeSourceStart);
+assert.notEqual(chromeSourceStart, -1, 'wide-dock chrome relocation exists');
+assert.notEqual(chromeSourceEnd, -1, 'wide-dock relocation test boundary exists');
+const chromeSource = html.slice(chromeSourceStart, chromeSourceEnd);
 
 class FakeClassList {
     constructor(initial = []) { this.values = new Set(initial); }
@@ -50,6 +55,13 @@ class FakeElement {
         this.children.push(child);
         return child;
     }
+    insertBefore(child, reference) {
+        if (child.parentNode) child.parentNode.children = child.parentNode.children.filter(node => node !== child);
+        const index = reference ? this.children.indexOf(reference) : -1;
+        child.parentNode = this;
+        if (index < 0) this.children.push(child); else this.children.splice(index, 0, child);
+        return child;
+    }
     contains(target) {
         return this === target || this.children.some(child => child.contains(target));
     }
@@ -64,6 +76,7 @@ class FakeElement {
     matches(selector) {
         if (selector === '[data-v2group="community"]') return this.dataset.v2group === 'community';
         if (selector === '[data-v2go]') return Object.hasOwn(this.dataset, 'v2go');
+        if (selector.startsWith('.')) return this.classList.contains(selector.slice(1));
         return false;
     }
     addEventListener(type, listener) { this.listeners[type] = listener; }
@@ -123,6 +136,54 @@ function makeHarness(width) {
     return { doc, communityGroup, communityIds, routeNodes, communityControl, communityButton, communityMenu };
 }
 
+function makeDockChromeHarness(width) {
+    const topBar = new FakeElement('topBar');
+    const topBarInner = new FakeElement('topBarInner', { classes: ['v2-topbar-inner'] });
+    const brand = new FakeElement('brand', { classes: ['v2-brand'] });
+    const topRight = new FakeElement('topRight', { classes: ['v2-top-right'] });
+    topBar.appendChild(topBarInner);
+    topBarInner.appendChild(brand);
+    topBarInner.appendChild(topRight);
+
+    const navHost = new FakeElement('navHost');
+    const communityControl = new FakeElement('communityControl');
+    const engine = new FakeElement('engine');
+    const dock = new FakeElement('dock');
+    dock.appendChild(navHost);
+    dock.appendChild(communityControl);
+    dock.appendChild(engine);
+    const elements = { v2TopBar: topBar, sidebar: dock, v2Engine: engine };
+    let viewportWidth = width;
+    const windowListeners = {};
+    const context = {
+        navHost,
+        window: {
+            get innerWidth() { return viewportWidth; },
+            addEventListener(type, listener) { windowListeners[type] = listener; }
+        },
+        $(id) { return elements[id] || null; }
+    };
+    vm.runInNewContext(chromeSource, context, { filename: 'dock-chrome.js' });
+    return {
+        topBar, topBarInner, brand, topRight, navHost, communityControl, engine, dock,
+        resize(nextWidth) { viewportWidth = nextWidth; windowListeners.resize(); }
+    };
+}
+
+const chrome = makeDockChromeHarness(1440);
+assert.equal(chrome.topBar.hidden, true, 'wide layout removes the separate top bar');
+assert.strictEqual(chrome.brand.parentNode, chrome.dock, 'wide layout moves the brand into the dock');
+assert.strictEqual(chrome.dock.children[0], chrome.brand, 'brand sits at the dock start');
+assert.strictEqual(chrome.topRight.parentNode, chrome.dock, 'wide layout moves account actions into the dock');
+assert.strictEqual(chrome.dock.children[3], chrome.topRight, 'actions sit after Study and Community navigation');
+chrome.resize(1179);
+assert.equal(chrome.topBar.hidden, false, 'compact layout restores the top bar');
+assert.strictEqual(chrome.brand.parentNode, chrome.topBarInner, 'compact layout restores the brand');
+assert.strictEqual(chrome.topRight.parentNode, chrome.topBarInner, 'compact layout restores account actions');
+chrome.resize(1180);
+assert.equal(chrome.topBar.hidden, true, 'wide dock activates at its CSS breakpoint');
+assert.strictEqual(chrome.brand.parentNode, chrome.dock);
+
 for (const width of [390, 768, 1440]) {
     const { doc, communityGroup, communityIds, routeNodes, communityControl, communityButton, communityMenu } = makeHarness(width);
     assert.strictEqual(communityMenu.children[0], communityGroup,
@@ -159,10 +220,13 @@ assert.match(css, /\.v2-community-control\s*\{[^}]*display: flex;/,
 assert.match(css, /#sidebar\.v2-navigation-dock\s*\{[^}]*bottom: 22px !important;/,
     'desktop dock stays pinned to the bottom');
 assert.match(css, /@media \(max-width: 700px\)/, 'phone dock layout is defined');
+assert.match(css, /@media \(min-width: 1180px\)/, 'wide combined-dock layout is defined');
+assert.match(css, /#v2TopBar\[hidden\]\s*\{\s*display: none !important;/,
+    'the separate top bar is hidden after its controls move into the dock');
 assert.match(css, /#v2CommunityMenu \.v2-nav-item\s*\{/, 'Community routes retain menu styling');
 assert.match(html, /items: \['league', 'activity', 'messages', 'notes'\]/,
     'Leaderboard, Activity, Messages, and Notes are the Community destinations');
 assert.match(html, /id="v2CommunityBtn"[^>]+aria-controls="v2CommunityMenu"[^>]+aria-expanded="false"/,
     'Community trigger exposes its controlled menu accessibly');
 
-console.log('PASS: one bottom dock keeps four Study routes visible and the four Community routes in an accessible menu at phone, tablet, and desktop widths.');
+console.log('PASS: the wide desktop dock combines brand, routes, and actions; compact layouts remain responsive; Community menu works at every width.');
