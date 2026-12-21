@@ -1,7 +1,8 @@
 /* StudyLeague navigation — one persistent bottom dock at every width.
    Study routes stay visible; Community routes are always grouped in its menu. */
 
-/* Brand and account controls stay in a quiet top bar, separate from the dock. */
+/* Brand and account controls stay in the top bar on compact layouts. Wide desktop
+   pulls them into the floating dock so the whole shell reads as one unit. */
 .v2-topbar {
   position: relative;
   z-index: 45;
@@ -423,6 +424,61 @@
   #sidebar .v2-nav-item,
   #sidebar .v2-community-trigger { font-size: .54rem !important; padding-inline: 1px !important; }
   #sidebar .v2-community-trigger span { font-size: .52rem; }
+}
+
+/* Wide desktop dock: brand left, navigation centered, and theme/account actions
+   right, all inside one glass pill like the desktop reference. */
+#v2TopBar[hidden] { display: none !important; }
+@media (min-width: 1180px) {
+  #sidebar.v2-navigation-dock {
+    flex-wrap: nowrap !important;
+    justify-content: space-between;
+    gap: 10px;
+    width: min(calc(100vw - 72px), 1100px) !important;
+    min-height: 82px !important;
+    padding: 10px 26px !important;
+  }
+  #sidebar > .v2-brand {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 10px;
+    padding: 0 16px 0 2px !important;
+    border-right: 1px solid var(--ios-line) !important;
+  }
+  #sidebar > .v2-brand .v2-brand-logo { width: 38px; height: 38px; flex-basis: 38px; }
+  #sidebar > .v2-brand .v2-brand-sub { display: block; }
+  #sidebar .v2-nav {
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  #sidebar .v2-nav-item {
+    height: 46px !important;
+    gap: 6px;
+    padding-inline: 9px !important;
+    font-size: .79rem !important;
+  }
+  #sidebar .v2-community-control {
+    flex: 0 0 auto;
+    margin-left: 0;
+    padding-left: 10px;
+  }
+  #sidebar .v2-community-trigger {
+    min-width: 124px !important;
+    gap: 6px;
+    padding-inline: 9px !important;
+    font-size: .79rem !important;
+  }
+  #sidebar > .v2-top-right {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin-left: 0;
+  }
+  #sidebar .v2-brand-actions { gap: 5px; }
+  #sidebar .v2-side-footer { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

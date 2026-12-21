@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-sl-build="8.40">
+<html lang="en" data-sl-build="8.41">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -4730,7 +4730,7 @@ tr.sl-ghost{ display:none !important; }
                and a stale browser cache look identical from here. Ask the site
                what it is actually serving and say which one it is. */
             (function () {
-                var SW_CACHE = 'studyleague-v59';
+                var SW_CACHE = 'studyleague-v60';
                 function num(v) {
                     var p = String(v || '').split('.');
                     return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0);
@@ -11982,6 +11982,30 @@ var LEAGUE_FIREBASE_CONFIG = {
         sideFooter.appendChild(settings);
         settings.innerHTML = icon('settings') + '<span>Settings</span>';
     }
+
+    /* On wide screens, bring the brand and account controls into the same
+       bottom dock as navigation. Keep the compact top bar on tablet and phone. */
+    var topBar = $('v2TopBar');
+    var topBarInner = topBar && topBar.querySelector('.v2-topbar-inner');
+    var dockBrand = topBarInner && topBarInner.querySelector('.v2-brand');
+    var dockActions = topBarInner && topBarInner.querySelector('.v2-top-right');
+    var navigationDock = $('sidebar');
+    var dockEngine = $('v2Engine');
+    function syncDockChrome() {
+        if (!topBar || !topBarInner || !navigationDock) return;
+        var wideDock = window.innerWidth >= 1180;
+        if (wideDock) {
+            if (dockBrand && dockBrand.parentNode !== navigationDock) navigationDock.insertBefore(dockBrand, navHost);
+            if (dockActions && dockActions.parentNode !== navigationDock) navigationDock.insertBefore(dockActions, dockEngine);
+            topBar.hidden = true;
+        } else {
+            if (dockBrand && dockBrand.parentNode !== topBarInner) topBarInner.appendChild(dockBrand);
+            if (dockActions && dockActions.parentNode !== topBarInner) topBarInner.appendChild(dockActions);
+            topBar.hidden = false;
+        }
+    }
+    syncDockChrome();
+    window.addEventListener('resize', syncDockChrome);
 
     /* if the Material Symbols font is unavailable (offline preview, blocked CDN),
        degrade the app's own ligature icons to neutral shapes instead of words */
