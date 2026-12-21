@@ -328,8 +328,8 @@
     transform: none !important;
   }
   .v2-top-right { margin-left: 0; }
-  /* Clear the floating dock (82px + 24px inset + breathing room) so content
-     can always be scrolled fully out from under the glass pill. */
+  /* Clear the one-row floating dock and its bottom inset so the final content
+     can always scroll fully out from under the glass pill. */
   .content-area { padding-bottom: 180px !important; }
   /* #main (not html) is the scroll container — anchor jumps must clear the dock. */
   html, #main { scroll-padding-bottom: 140px; }
@@ -548,19 +548,6 @@
     border-color: rgba(255,255,255,.16) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
   }
-}
-
-/* The dock wraps to two rows at 701–1024px (brand+settings above the nav
-   row). Breakpoint is 1024 rather than 1180 so browser zoom on a typical
-   laptop (120% ≈ 1138 CSS px on a 1366 window) stays in the single-row
-   dock — the old 1180 cut-over made the glass pill change shape mid-zoom.
-   Its fixed 82px height would clip that wrap and spill content outside
-   the pill — let it grow, and give content matching clearance so the last
-   card isn't hidden behind the taller dock. Scoped to 701px+ so it never
-   touches the phone header (<=700px keeps ios.css's 58px sticky bar). */
-@media (min-width: 701px) and (max-width: 1024px) {
-  #sidebar { height: auto !important; min-height: 82px; }
-  .content-area { padding-bottom: 200px !important; }
 }
 
 /* Reduced motion: this file's !important transition outranks the global

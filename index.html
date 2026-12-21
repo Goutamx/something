@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-sl-build="8.39">
+<html lang="en" data-sl-build="8.40">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -4730,7 +4730,7 @@ tr.sl-ghost{ display:none !important; }
                and a stale browser cache look identical from here. Ask the site
                what it is actually serving and say which one it is. */
             (function () {
-                var SW_CACHE = 'studyleague-v58';
+                var SW_CACHE = 'studyleague-v59';
                 function num(v) {
                     var p = String(v || '').split('.');
                     return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0);
@@ -11899,16 +11899,15 @@ var LEAGUE_FIREBASE_CONFIG = {
     var communityButton = $('v2CommunityBtn');
     var communityMenu = $('v2CommunityMenu');
     var communityMenuOpen = false;
-    var communityLayoutCompact = null;
     if (communityButton) {
         communityButton.innerHTML = icon('users') + '<span>Community</span>' + icon('chevron', 'v2-community-chevron');
         communityButton.setAttribute('aria-label', 'Open Community destinations');
     }
-    function isCommunityCompact() {
-        return window.matchMedia ? window.matchMedia('(max-width: 1050px)').matches : window.innerWidth <= 1050;
-    }
+    /* Keep one stable bottom dock at every width: the four Community routes
+       always live behind the same menu, not only at a compact breakpoint. */
+    if (communityGroup && communityMenu) communityMenu.appendChild(communityGroup);
     function setCommunityMenuOpen(open, returnFocus) {
-        communityMenuOpen = !!open && isCommunityCompact();
+        communityMenuOpen = !!open;
         if (communityMenu) communityMenu.hidden = !communityMenuOpen;
         if (communityButton) communityButton.setAttribute('aria-expanded', communityMenuOpen ? 'true' : 'false');
         if (communityControl) communityControl.classList.toggle('is-open', communityMenuOpen);
@@ -11920,32 +11919,6 @@ var LEAGUE_FIREBASE_CONFIG = {
             if (first) first.focus();
         }
     }
-    function syncCommunityLayout() {
-        var compact = isCommunityCompact();
-        if (communityLayoutCompact === compact) return;
-        var focusedCommunityLink = communityGroup && communityGroup.contains(document.activeElement)
-            ? document.activeElement : null;
-        var focusedCommunityTrigger = communityButton && document.activeElement === communityButton;
-        communityLayoutCompact = compact;
-        document.body.classList.toggle('v2-community-compact', compact);
-        communityMenuOpen = false;
-        if (communityGroup && communityMenu && navHost) {
-            if (compact) communityMenu.appendChild(communityGroup);
-            else navHost.appendChild(communityGroup);
-        }
-        if (communityMenu) communityMenu.hidden = true;
-        if (communityButton) communityButton.setAttribute('aria-expanded', 'false');
-        if (communityControl) communityControl.classList.remove('is-open');
-        if (compact && (focusedCommunityLink || focusedCommunityTrigger) && communityButton) {
-            communityButton.focus();
-        } else if (!compact && (focusedCommunityLink || focusedCommunityTrigger) && navHost) {
-            var focusTarget = focusedCommunityLink && navHost.contains(focusedCommunityLink)
-                ? focusedCommunityLink : navHost.querySelector('.v2-nav-item.is-active') || navHost.querySelector('.v2-nav-item');
-            if (focusTarget) focusTarget.focus();
-        }
-    }
-    syncCommunityLayout();
-    window.addEventListener('resize', syncCommunityLayout);
     if (communityButton) communityButton.addEventListener('click', function () {
         setCommunityMenuOpen(!communityMenuOpen, !communityMenuOpen);
     });

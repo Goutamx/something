@@ -1,6 +1,5 @@
-/* StudyLeague responsive navigation — Responsive hybrid (D).
-   The same route buttons are visible in both layouts; Community is only grouped
-   into a popover on narrower viewports. */
+/* StudyLeague navigation — one persistent bottom dock at every width.
+   Study routes stay visible; Community routes are always grouped in its menu. */
 
 /* Brand and account controls stay in a quiet top bar, separate from the dock. */
 .v2-topbar {
@@ -41,7 +40,7 @@
 .v2-topbar .v2-side-footer { display: flex; align-items: center; }
 .v2-topbar #settingsBtn { min-width: 38px; }
 
-/* Desktop dock: all eight real destinations stay in their two existing groups. */
+/* Floating dock: four Study destinations and the Community menu trigger. */
 #sidebar.v2-navigation-dock {
   position: fixed !important;
   z-index: 100;
@@ -132,6 +131,7 @@
   cursor: pointer;
   transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
 }
+#sidebar .v2-community-trigger { min-width: 132px !important; }
 #sidebar .v2-nav-item .v2-i,
 #sidebar .v2-community-trigger .v2-i {
   width: 18px !important;
@@ -168,8 +168,17 @@
   outline-offset: 2px !important;
 }
 
-/* Community control is only shown when its four original buttons are grouped. */
-.v2-community-control { display: none; }
+/* The same Community menu control is present at every dock breakpoint. */
+#sidebar #v2Nav > [data-v2group="community"] { display: none !important; }
+.v2-community-control {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ios-line);
+}
 .v2-community-chevron { width: 14px !important; height: 14px !important; flex-basis: 14px !important; transform: rotate(90deg); transition: transform .16s ease; }
 .v2-community-control.is-open .v2-community-chevron { transform: rotate(-90deg); }
 .v2-community-menu[hidden] { display: none !important; }
@@ -220,7 +229,8 @@
   font-size: .84rem !important;
 }
 
-/* The tablet and narrow-laptop layout keeps Study visible and opens Community. */
+/* Keep the single-row dock comfortably sized on tablets and narrow laptops;
+   the route grouping stays identical at every viewport width. */
 @media (max-width: 1050px) {
   #sidebar.v2-navigation-dock {
     flex-wrap: nowrap !important;
@@ -228,9 +238,7 @@
     padding-inline: 10px !important;
   }
   #sidebar .v2-nav { order: 0 !important; justify-content: flex-start; }
-  #sidebar #v2Nav > [data-v2group="community"] { display: none !important; }
-  #sidebar .v2-community-control { position: relative; order: 1; display: flex; flex: 0 0 auto; align-items: center; }
-  #sidebar .v2-community-trigger { min-width: 132px !important; }
+  #sidebar .v2-community-control { order: 1; }
   #sidebar .v2-nav-item { padding-inline: 11px !important; }
 }
 
@@ -363,7 +371,13 @@
   }
   #sidebar .v2-nav-item span,
   #sidebar .v2-community-trigger span { white-space: nowrap; }
-  #sidebar .v2-community-control { flex: 1 1 0; min-width: 0; }
+  #sidebar .v2-community-control {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
   #sidebar .v2-community-trigger { width: 100% !important; }
   #sidebar .v2-community-chevron { display: none !important; }
   #sidebar .v2-nav-item.is-active,
