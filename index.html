@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-sl-build="8.38">
+<html lang="en" data-sl-build="8.39">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -4411,6 +4411,7 @@ tr.sl-ghost{ display:none !important; }
 </style>
     <link rel="stylesheet" href="ios.css">
     <link rel="stylesheet" href="desktop-glass.css">
+    <link rel="stylesheet" href="navigation.css">
 </head>
 <body>
 
@@ -4421,21 +4422,30 @@ tr.sl-ghost{ display:none !important; }
     </div>
 </div>
 
-<div id="sidebar">
-    <!-- ===== V2 layout: top navigation ===== -->
-    <div class="v2-brand">
-        <img src="studyleague-logo.png" alt="" class="v2-brand-logo">
-        <div class="v2-brand-text">
-            <div class="v2-brand-name">StudyLeague</div>
-            <div class="v2-brand-sub" id="v2BrandSub">Class 12 &middot; League</div>
+<div id="v2TopBar" class="v2-topbar">
+    <div class="v2-topbar-inner">
+        <div class="v2-brand">
+            <img src="studyleague-logo.png" alt="" class="v2-brand-logo">
+            <div class="v2-brand-text">
+                <div class="v2-brand-name">StudyLeague</div>
+                <div class="v2-brand-sub" id="v2BrandSub">Class 12 &middot; League</div>
+            </div>
+        </div>
+
+        <div class="v2-top-right">
+            <div class="v2-brand-actions" id="v2BrandActions"></div>
+            <div class="v2-side-footer" id="v2SideFooter"></div>
         </div>
     </div>
+</div>
 
-    <nav class="v2-nav" id="v2Nav"></nav>
-
-    <div class="v2-top-right">
-        <div class="v2-brand-actions" id="v2BrandActions"></div>
-        <div class="v2-side-footer" id="v2SideFooter"></div>
+<div id="sidebar" class="v2-navigation-dock">
+    <nav class="v2-nav" id="v2Nav" aria-label="Study and Community navigation"></nav>
+    <div class="v2-community-control" id="v2CommunityControl">
+        <button id="v2CommunityBtn" class="v2-community-trigger" type="button" aria-controls="v2CommunityMenu" aria-expanded="false">
+            <span>Community</span>
+        </button>
+        <nav class="v2-community-menu" id="v2CommunityMenu" aria-label="Community destinations" hidden></nav>
     </div>
 
     <!-- ===== hidden engine: original nav + subject tree, kept alive for the app's own JS ===== -->
@@ -4720,7 +4730,7 @@ tr.sl-ghost{ display:none !important; }
                and a stale browser cache look identical from here. Ask the site
                what it is actually serving and say which one it is. */
             (function () {
-                var SW_CACHE = 'studyleague-v57';
+                var SW_CACHE = 'studyleague-v58';
                 function num(v) {
                     var p = String(v || '').split('.');
                     return (parseInt(p[0], 10) || 0) * 1000 + (parseInt(p[1], 10) || 0);
@@ -11809,8 +11819,8 @@ var LEAGUE_FIREBASE_CONFIG = {
     };
     /* no Profile entry: the account avatar in the top bar is the one door */
     var NAV = [
-        { group: 'Study',  items: ['overview', 'subjects', 'focus', 'exams'] },
-        { group: 'League', items: ['league', 'activity', 'messages', 'notes'] }
+        { group: 'Study',     items: ['overview', 'subjects', 'focus', 'exams'] },
+        { group: 'Community', items: ['league', 'activity', 'messages', 'notes'] }
     ];
 
     /* ---------- helpers ---------- */
@@ -11873,14 +11883,78 @@ var LEAGUE_FIREBASE_CONFIG = {
     var navHost = $('v2Nav');
     if (navHost) {
         navHost.innerHTML = NAV.map(function (g) {
-            return '<div class="v2-group"><div class="v2-group-label">' + g.group + '</div>' +
+            var groupKey = g.group === 'Community' ? 'community' : 'study';
+            return '<div class="v2-group" data-v2group="' + groupKey + '" role="group" aria-label="' + esc(g.group + ' destinations') + '">' +
+                '<div class="v2-group-label">' + esc(g.group) + '</div>' +
                 g.items.map(function (k) {
                     return '<button class="v2-nav-item' + (k === 'overview' ? ' is-active' : '') + '" data-v2go="' + k + '" type="button"' +
                         (k === 'overview' ? ' aria-current="page"' : '') + '>' +
-                        icon(TABS[k].icon) + '<span>' + TABS[k].nav + '</span></button>';
+                        icon(TABS[k].icon) + '<span>' + esc(TABS[k].nav) + '</span></button>';
                 }).join('') + '</div>';
         }).join('');
     }
+
+    var communityGroup = navHost && navHost.querySelector('[data-v2group="community"]');
+    var communityControl = $('v2CommunityControl');
+    var communityButton = $('v2CommunityBtn');
+    var communityMenu = $('v2CommunityMenu');
+    var communityMenuOpen = false;
+    var communityLayoutCompact = null;
+    if (communityButton) {
+        communityButton.innerHTML = icon('users') + '<span>Community</span>' + icon('chevron', 'v2-community-chevron');
+        communityButton.setAttribute('aria-label', 'Open Community destinations');
+    }
+    function isCommunityCompact() {
+        return window.matchMedia ? window.matchMedia('(max-width: 1050px)').matches : window.innerWidth <= 1050;
+    }
+    function setCommunityMenuOpen(open, returnFocus) {
+        communityMenuOpen = !!open && isCommunityCompact();
+        if (communityMenu) communityMenu.hidden = !communityMenuOpen;
+        if (communityButton) communityButton.setAttribute('aria-expanded', communityMenuOpen ? 'true' : 'false');
+        if (communityControl) communityControl.classList.toggle('is-open', communityMenuOpen);
+        if (!communityMenuOpen && communityButton && (returnFocus || (communityMenu && communityMenu.contains(document.activeElement)))) {
+            communityButton.focus();
+        }
+        if (communityMenuOpen && communityMenu) {
+            var first = communityMenu.querySelector('[data-v2go]');
+            if (first) first.focus();
+        }
+    }
+    function syncCommunityLayout() {
+        var compact = isCommunityCompact();
+        if (communityLayoutCompact === compact) return;
+        var focusedCommunityLink = communityGroup && communityGroup.contains(document.activeElement)
+            ? document.activeElement : null;
+        var focusedCommunityTrigger = communityButton && document.activeElement === communityButton;
+        communityLayoutCompact = compact;
+        document.body.classList.toggle('v2-community-compact', compact);
+        communityMenuOpen = false;
+        if (communityGroup && communityMenu && navHost) {
+            if (compact) communityMenu.appendChild(communityGroup);
+            else navHost.appendChild(communityGroup);
+        }
+        if (communityMenu) communityMenu.hidden = true;
+        if (communityButton) communityButton.setAttribute('aria-expanded', 'false');
+        if (communityControl) communityControl.classList.remove('is-open');
+        if (compact && (focusedCommunityLink || focusedCommunityTrigger) && communityButton) {
+            communityButton.focus();
+        } else if (!compact && (focusedCommunityLink || focusedCommunityTrigger) && navHost) {
+            var focusTarget = focusedCommunityLink && navHost.contains(focusedCommunityLink)
+                ? focusedCommunityLink : navHost.querySelector('.v2-nav-item.is-active') || navHost.querySelector('.v2-nav-item');
+            if (focusTarget) focusTarget.focus();
+        }
+    }
+    syncCommunityLayout();
+    window.addEventListener('resize', syncCommunityLayout);
+    if (communityButton) communityButton.addEventListener('click', function () {
+        setCommunityMenuOpen(!communityMenuOpen, !communityMenuOpen);
+    });
+    document.addEventListener('click', function (e) {
+        if (communityControl && !communityControl.contains(e.target)) setCommunityMenuOpen(false, false);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && communityMenuOpen) setCommunityMenuOpen(false, true);
+    });
 
     var brandActions = $('v2BrandActions');
     var sideFooter = $('v2SideFooter');
@@ -11974,7 +12048,7 @@ var LEAGUE_FIREBASE_CONFIG = {
     if (menuBtn) menuBtn.addEventListener('click', function () { document.body.classList.toggle('v2-nav-open'); });
 
     /* ---------- nav ---------- */
-    var navItems = Array.prototype.slice.call(document.querySelectorAll('.v2-nav-item'));
+    var navItems = Array.prototype.slice.call(document.querySelectorAll('.v2-nav-item[data-v2go]'));
 
     /* Which nav item a heading belongs to. The Notes heading may be renamed
        visually, but both spellings continue to resolve to the Notes tab. */
@@ -11998,18 +12072,24 @@ var LEAGUE_FIREBASE_CONFIG = {
         else if (SHELL_TAB[S.tab]) active = S.tab;        // we moved: trust our tab
         else active = mapped || 'subjects';
 
+        var activeNavItem = null;
         navItems.forEach(function (n) {
             var selected = n.dataset.v2go === active;
             n.classList.toggle('is-active', selected);
-            if (selected) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
+            if (selected) { n.setAttribute('aria-current', 'page'); activeNavItem = n; }
+            else n.removeAttribute('aria-current');
         });
+        var activeCommunity = ['league', 'activity', 'messages', 'notes'].indexOf(active) !== -1;
+        if (communityButton) {
+            communityButton.classList.toggle('is-active', activeCommunity);
+            communityButton.setAttribute('aria-label', activeCommunity
+                ? 'Community destinations, current section: ' + (TABS[active] ? TABS[active].nav : 'Community')
+                : 'Open Community destinations');
+        }
         var notesHeading = h1El();
         if (notesHeading && notesHeading.textContent.trim() === 'Shared Notes') notesHeading.textContent = 'Notes';
-        if (navHost) {
-            var act = navHost.querySelector('.v2-nav-item.is-active');
-            if (act && act.scrollIntoView) {
-                try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
-            }
+        if (navHost && activeNavItem && navHost.contains(activeNavItem) && activeNavItem.scrollIntoView) {
+            try { activeNavItem.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
         }
         if (S.profileBtn) S.profileBtn.classList.toggle('is-active', active === 'profile');
         var eb = $('v2Eyebrow');
@@ -12052,6 +12132,7 @@ var LEAGUE_FIREBASE_CONFIG = {
         setTab(tab);
         var t = TABS[tab];
         document.body.classList.remove('v2-nav-open');
+        setCommunityMenuOpen(false, false);
         if (tab === 'subjects') { renderSubjects(); }
         else if (tab === 'profile') { renderProfile(); }
         else if (tab === 'messages') {
