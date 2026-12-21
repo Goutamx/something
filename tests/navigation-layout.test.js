@@ -1,7 +1,7 @@
 /*
- * Responsive navigation contract test. Exercises the production resize/menu
- * logic with a tiny DOM mock; the menu relocates the existing route buttons,
- * rather than creating replacement routes or duplicate navigation controls.
+ * Single bottom-dock navigation contract test. Exercises the production menu
+ * wiring at phone, tablet, and desktop widths; the original route buttons are
+ * moved into the Community menu instead of being duplicated.
  * Run with: node tests/navigation-layout.test.js
  */
 'use strict';
@@ -15,9 +15,9 @@ const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8'
 const css = fs.readFileSync(path.resolve(__dirname, '..', 'navigation.css'), 'utf8');
 const navSourceStart = html.indexOf("    var communityGroup = navHost && navHost.querySelector('");
 const navSourceEnd = html.indexOf("    var brandActions = $('v2BrandActions');", navSourceStart);
-assert.notEqual(navSourceStart, -1, 'responsive Community navigation code exists');
-assert.notEqual(navSourceEnd, -1, 'responsive navigation test boundary exists');
-const responsiveSource = html.slice(navSourceStart, navSourceEnd);
+assert.notEqual(navSourceStart, -1, 'Community navigation code exists');
+assert.notEqual(navSourceEnd, -1, 'navigation test boundary exists');
+const communitySource = html.slice(navSourceStart, navSourceEnd);
 
 class FakeClassList {
     constructor(initial = []) { this.values = new Set(initial); }
@@ -32,9 +32,8 @@ class FakeClassList {
 }
 
 class FakeElement {
-    constructor(name, { selector = '', dataset = {}, classes = [] } = {}) {
+    constructor(name, { dataset = [], classes = [] } = {}) {
         this.name = name;
-        this.selector = selector;
         this.dataset = dataset;
         this.children = [];
         this.parentNode = null;
@@ -43,6 +42,7 @@ class FakeElement {
         this.listeners = {};
         this.hidden = false;
         this.innerHTML = '';
+        this.ownerDocument = null;
     }
     appendChild(child) {
         if (child.parentNode) child.parentNode.children = child.parentNode.children.filter(node => node !== child);
@@ -63,9 +63,7 @@ class FakeElement {
     }
     matches(selector) {
         if (selector === '[data-v2group="community"]') return this.dataset.v2group === 'community';
-        if (selector === '[data-v2go]') return this.dataset.v2go !== undefined;
-        if (selector === '.v2-nav-item.is-active') return this.classList.contains('v2-nav-item') && this.classList.contains('is-active');
-        if (selector === '.v2-nav-item') return this.classList.contains('v2-nav-item');
+        if (selector === '[data-v2go]') return Object.hasOwn(this.dataset, 'v2go');
         return false;
     }
     addEventListener(type, listener) { this.listeners[type] = listener; }
@@ -74,93 +72,97 @@ class FakeElement {
     focus() { this.ownerDocument.activeElement = this; }
 }
 
-const doc = {
-    activeElement: null,
-    listeners: {},
-    body: null,
-    addEventListener(type, listener) { this.listeners[type] = listener; }
-};
-const body = new FakeElement('body');
-body.ownerDocument = doc;
-body.classList = new FakeClassList();
-doc.body = body;
-doc.activeElement = body;
+function makeHarness(width) {
+    const doc = {
+        activeElement: null,
+        listeners: {},
+        addEventListener(type, listener) { this.listeners[type] = listener; }
+    };
+    const body = new FakeElement('body');
+    body.ownerDocument = doc;
+    doc.body = body;
+    doc.activeElement = body;
 
-const navHost = new FakeElement('navHost');
-navHost.ownerDocument = doc;
-const studyGroup = new FakeElement('studyGroup');
-studyGroup.ownerDocument = doc;
-navHost.appendChild(studyGroup);
-const communityGroup = new FakeElement('communityGroup', { dataset: { v2group: 'community' } });
-communityGroup.ownerDocument = doc;
-const communityIds = ['league', 'activity', 'messages', 'notes'];
-const routeNodes = communityIds.map(id => {
-    const node = new FakeElement(id, { dataset: { v2go: id }, classes: ['v2-nav-item'] });
-    node.ownerDocument = doc;
-    communityGroup.appendChild(node);
-    return node;
-});
-navHost.appendChild(communityGroup);
+    const navHost = new FakeElement('navHost');
+    navHost.ownerDocument = doc;
+    navHost.appendChild(new FakeElement('studyGroup'));
+    const communityGroup = new FakeElement('communityGroup', { dataset: { v2group: 'community' } });
+    communityGroup.ownerDocument = doc;
+    const communityIds = ['league', 'activity', 'messages', 'notes'];
+    const routeNodes = communityIds.map(id => {
+        const node = new FakeElement(id, { dataset: { v2go: id }, classes: ['v2-nav-item'] });
+        node.ownerDocument = doc;
+        communityGroup.appendChild(node);
+        return node;
+    });
+    navHost.appendChild(communityGroup);
 
-const communityControl = new FakeElement('communityControl');
-communityControl.ownerDocument = doc;
-const communityButton = new FakeElement('communityButton');
-communityButton.ownerDocument = doc;
-communityControl.appendChild(communityButton);
-const communityMenu = new FakeElement('communityMenu');
-communityMenu.ownerDocument = doc;
-communityMenu.hidden = true;
-communityControl.appendChild(communityMenu);
+    const communityControl = new FakeElement('communityControl');
+    communityControl.ownerDocument = doc;
+    const communityButton = new FakeElement('communityButton');
+    communityButton.ownerDocument = doc;
+    communityButton.setAttribute('aria-expanded', 'false');
+    communityControl.appendChild(communityButton);
+    const communityMenu = new FakeElement('communityMenu');
+    communityMenu.ownerDocument = doc;
+    communityMenu.hidden = true;
+    communityControl.appendChild(communityMenu);
+    const elements = {
+        v2CommunityControl: communityControl,
+        v2CommunityBtn: communityButton,
+        v2CommunityMenu: communityMenu
+    };
+    const context = {
+        navHost,
+        document: doc,
+        window: { innerWidth: width },
+        $(id) { return elements[id] || null; },
+        icon(name, cls) { return `<svg data-icon="${name}" class="${cls || ''}"></svg>`; }
+    };
+    vm.runInNewContext(communitySource, context, { filename: 'community-navigation.js' });
+    return { doc, communityGroup, communityIds, routeNodes, communityControl, communityButton, communityMenu };
+}
 
-const elements = {
-    v2CommunityControl: communityControl,
-    v2CommunityBtn: communityButton,
-    v2CommunityMenu: communityMenu
-};
-let viewportWidth = 390;
-const windowListeners = {};
-const context = {
-    navHost,
-    document: doc,
-    window: {
-        get innerWidth() { return viewportWidth; },
-        matchMedia() { return { matches: viewportWidth <= 1050 }; },
-        addEventListener(type, listener) { windowListeners[type] = listener; }
-    },
-    $(id) { return elements[id] || null; },
-    icon(name, cls) { return `<svg data-icon="${name}" class="${cls || ''}"></svg>`; }
-};
-vm.runInNewContext(responsiveSource, context, { filename: 'responsive-navigation.js' });
+for (const width of [390, 768, 1440]) {
+    const { doc, communityGroup, communityIds, routeNodes, communityControl, communityButton, communityMenu } = makeHarness(width);
+    assert.strictEqual(communityMenu.children[0], communityGroup,
+        `${width}px: the same Community group is moved into the menu`);
+    assert.deepEqual(routeNodes.map(node => node.dataset.v2go), communityIds,
+        `${width}px: all four Community routes remain present and in order`);
+    assert.equal(communityMenu.hidden, true, `${width}px: menu starts closed`);
+    assert.equal(communityButton.getAttribute('aria-expanded'), 'false');
 
-const movedGroup = context.communityGroup;
-assert.strictEqual(movedGroup, communityGroup, 'the original Community group is reused');
-assert.strictEqual(communityMenu.children[0], communityGroup, 'narrow layout moves the existing group into the menu');
-assert.deepEqual(communityIds, routeNodes.map(node => node.dataset.v2go));
-assert.equal(communityMenu.hidden, true, 'menu starts closed');
-assert.equal(communityButton.getAttribute('aria-expanded'), 'false');
-assert.equal(body.classList.contains('v2-community-compact'), true);
+    communityButton.listeners.click();
+    assert.equal(communityMenu.hidden, false, `${width}px: Community button opens the menu`);
+    assert.equal(communityButton.getAttribute('aria-expanded'), 'true');
+    assert.equal(communityControl.classList.contains('is-open'), true);
+    assert.strictEqual(doc.activeElement, routeNodes[0], 'opening moves focus to the first destination');
 
-communityButton.listeners.click();
-assert.equal(communityMenu.hidden, false, 'Community button opens the menu');
-assert.equal(communityButton.getAttribute('aria-expanded'), 'true');
-assert.strictEqual(doc.activeElement, routeNodes[0], 'opening moves focus to the first destination');
+    doc.listeners.click({ target: routeNodes[0] });
+    assert.equal(communityMenu.hidden, false, 'clicking inside the menu does not dismiss it');
+    doc.listeners.keydown({ key: 'Escape' });
+    assert.equal(communityMenu.hidden, true, 'Escape closes the menu');
+    assert.equal(communityButton.getAttribute('aria-expanded'), 'false');
+    assert.strictEqual(doc.activeElement, communityButton, 'Escape restores focus to the trigger');
 
-doc.listeners.keydown({ key: 'Escape' });
-assert.equal(communityMenu.hidden, true, 'Escape closes the menu');
-assert.strictEqual(doc.activeElement, communityButton, 'Escape restores focus to the trigger');
+    communityButton.listeners.click();
+    const outside = new FakeElement('outside');
+    doc.listeners.click({ target: outside });
+    assert.equal(communityMenu.hidden, true, 'clicking outside closes the menu');
+    assert.equal(communityButton.getAttribute('aria-expanded'), 'false');
+}
 
-viewportWidth = 1200;
-windowListeners.resize();
-assert.strictEqual(communityGroup.parentNode, navHost, 'wide layout returns the same group to the full dock');
-assert.equal(communityMenu.hidden, true);
-assert.equal(body.classList.contains('v2-community-compact'), false);
-
-viewportWidth = 900;
-windowListeners.resize();
-assert.strictEqual(communityMenu.children[0], communityGroup, 'resizing narrow relocates the original group again');
-assert.deepEqual(routeNodes.map(node => node.dataset.v2go), communityIds, 'all four original destinations remain present');
-assert.match(css, /@media \(max-width: 1050px\)/, 'CSS compact breakpoint matches the router breakpoint');
+assert.match(css, /#sidebar #v2Nav > \[data-v2group="community"\]\s*\{\s*display: none !important;/,
+    'the Community routes are hidden in the dock at every width');
+assert.match(css, /\.v2-community-control\s*\{[^}]*display: flex;/,
+    'the Community trigger is always visible');
+assert.match(css, /#sidebar\.v2-navigation-dock\s*\{[^}]*bottom: 22px !important;/,
+    'desktop dock stays pinned to the bottom');
 assert.match(css, /@media \(max-width: 700px\)/, 'phone dock layout is defined');
-assert.match(html, /data-v2go="activity"|items: \['league', 'activity', 'messages', 'notes'\]/, 'existing Activity route remains wired');
+assert.match(css, /#v2CommunityMenu \.v2-nav-item\s*\{/, 'Community routes retain menu styling');
+assert.match(html, /items: \['league', 'activity', 'messages', 'notes'\]/,
+    'Leaderboard, Activity, Messages, and Notes are the Community destinations');
+assert.match(html, /id="v2CommunityBtn"[^>]+aria-controls="v2CommunityMenu"[^>]+aria-expanded="false"/,
+    'Community trigger exposes its controlled menu accessibly');
 
-console.log('PASS: responsive navigation reuses all Community route buttons, maintains expanded state, and moves focus safely.');
+console.log('PASS: one bottom dock keeps four Study routes visible and the four Community routes in an accessible menu at phone, tablet, and desktop widths.');
