@@ -1,0 +1,663 @@
+/*
+ * Focused liquid-glass refinement for three existing surfaces only:
+ * standings members, Settings, and first-run stream/subject selection.
+ * Navigation/dock styling stays in navigation.css and is intentionally untouched.
+ */
+:root {
+  --tg-panel-fill: linear-gradient(145deg, rgba(242,241,238,.70), rgba(235,233,227,.56) 56%, rgba(232,230,224,.50));
+  --tg-settings-fill: linear-gradient(145deg, rgba(235,237,241,.40), rgba(226,224,217,.28));
+  --tg-section-fill: linear-gradient(145deg, rgba(255,255,255,.15), rgba(241,239,233,.07));
+  --tg-list-fill: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+  --tg-control-fill: linear-gradient(145deg, rgba(255,255,255,.32), rgba(237,235,229,.19));
+  --tg-control-hover: linear-gradient(145deg, rgba(255,255,255,.46), rgba(237,235,229,.30));
+  --tg-selected-fill: linear-gradient(145deg, rgba(255,255,255,.66), rgba(237,235,228,.46));
+  --tg-row-fill: rgba(255,255,255,.30);
+  --tg-row-hover: rgba(255,255,255,.43);
+  --tg-row-selected: rgba(255,255,255,.48);
+  --tg-panel-line: rgba(255,255,255,.72);
+  --tg-section-line: rgba(255,255,255,.68);
+  --tg-control-line: rgba(91,88,80,.24);
+  --tg-control-hover-line: rgba(70,70,67,.34);
+  --tg-row-line: rgba(79,76,68,.14);
+  --tg-focus: rgba(27,31,39,.76);
+  --tg-focus-halo: rgba(27,31,39,.15);
+  --tg-avatar-line: rgba(255,255,255,.86);
+  --tg-track: rgba(80,79,75,.11);
+  --tg-tag-fill: rgba(255,255,255,.50);
+}
+
+[data-theme="dark"] {
+  --tg-panel-fill: linear-gradient(145deg, rgba(45,50,62,.92), rgba(25,28,36,.88) 56%, rgba(35,39,48,.90));
+  --tg-settings-fill: linear-gradient(145deg, rgba(44,49,61,.70), rgba(24,27,35,.60));
+  --tg-section-fill: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.032));
+  --tg-list-fill: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.055));
+  --tg-control-fill: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.045));
+  --tg-control-hover: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.075));
+  --tg-selected-fill: linear-gradient(145deg, rgba(226,233,246,.27), rgba(190,201,220,.14));
+  --tg-row-fill: rgba(188,200,222,.065);
+  --tg-row-hover: rgba(198,210,232,.12);
+  --tg-row-selected: rgba(198,210,232,.14);
+  --tg-panel-line: rgba(220,229,247,.19);
+  --tg-section-line: rgba(220,229,247,.13);
+  --tg-control-line: rgba(221,229,244,.16);
+  --tg-control-hover-line: rgba(221,229,244,.26);
+  --tg-row-line: rgba(221,229,244,.12);
+  --tg-focus: rgba(240,243,249,.88);
+  --tg-focus-halo: rgba(226,233,246,.22);
+  --tg-avatar-line: rgba(229,236,249,.46);
+  --tg-track: rgba(238,241,247,.12);
+  --tg-tag-fill: rgba(255,255,255,.075);
+}
+
+/* ---------------- Leaderboard: quiet, aligned member-row glass ---------------- */
+#chapterList .league-table-wrap,
+#chapterList .sl-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+#chapterList .league-table {
+  border-collapse: separate !important;
+  border-spacing: 0 6px !important;
+  font-variant-numeric: tabular-nums;
+}
+#chapterList .league-table thead th {
+  padding: 10px 12px 9px !important;
+  border-bottom: 1px solid var(--tg-row-line) !important;
+  background: transparent !important;
+  white-space: nowrap;
+}
+#chapterList .league-table tbody td {
+  padding: 13px 12px !important;
+  vertical-align: middle;
+  border-top: 1px solid var(--tg-row-line) !important;
+  border-bottom: 1px solid var(--tg-row-line) !important;
+  background: var(--c-bg) !important;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+#chapterList .league-table tbody td:first-child {
+  border-left: 1px solid var(--tg-row-line) !important;
+  border-radius: 12px 0 0 12px;
+}
+#chapterList .league-table tbody td:last-child {
+  border-right: 1px solid var(--tg-row-line) !important;
+  border-radius: 0 12px 12px 0;
+}
+#chapterList .league-table tbody tr:hover > td {
+  background: var(--c-hover) !important;
+  border-color: var(--tg-control-hover-line) !important;
+}
+#chapterList .league-table tbody tr.me > td {
+  background: var(--c-fill) !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: none !important;
+}
+#chapterList .league-table tbody tr.me:hover > td {
+  background: var(--c-hover) !important;
+}
+#chapterList .league-table th:first-child { width: 54px; text-align: center; }
+#chapterList .league-table th:nth-child(2) { min-width: 205px; }
+#chapterList .league-table th:nth-child(3),
+#chapterList .league-table td:nth-child(3) {
+  min-width: 78px;
+  text-align: right;
+  white-space: nowrap;
+}
+#chapterList .league-table th:nth-child(4),
+#chapterList .league-table td:nth-child(4) { min-width: 136px; }
+#chapterList .league-table th:nth-child(5),
+#chapterList .league-table td:nth-child(5) { min-width: 112px; white-space: nowrap; }
+#chapterList .league-table th:nth-child(6),
+#chapterList .league-table td:nth-child(6) { min-width: 120px; }
+#chapterList table.league-table td.league-rank {
+  width: 54px;
+  padding: 0 8px !important;
+  text-align: center;
+  font-size: .88rem !important;
+  font-weight: 750 !important;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+#chapterList .league-player {
+  min-width: 0;
+  gap: 10px !important;
+  align-items: center;
+}
+#chapterList .league-player-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+}
+#chapterList .league-name {
+  display: inline-block;
+  max-width: 28ch;
+  overflow: hidden;
+  color: var(--c-ink) !important;
+  font-size: .89rem;
+  font-weight: 650 !important;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+#chapterList .league-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+#chapterList .league-name:focus-visible,
+#chapterList .league-avatar:focus-visible,
+#chapterList .league-avatar-img:focus-visible {
+  outline: 2px solid var(--tg-focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px var(--tg-focus-halo) !important;
+}
+#chapterList .league-avatar,
+#chapterList .league-avatar-img {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px !important;
+  height: 38px !important;
+  overflow: hidden;
+  border: 1px solid var(--tg-avatar-line) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px rgba(14,18,24,.12);
+  cursor: pointer;
+}
+#chapterList .league-avatar-img { object-fit: cover; }
+#chapterList .sl-pres-dot { border-color: var(--c-bg) !important; }
+#chapterList .league-you {
+  margin-left: 5px;
+  padding: 2px 7px;
+  color: var(--c-ink-2) !important;
+  background: var(--tg-tag-fill) !important;
+  border: 1px solid var(--tg-row-line);
+  border-radius: 999px;
+  font-size: .64rem;
+  font-weight: 750;
+  letter-spacing: .035em;
+}
+#chapterList .league-table td:nth-child(4) .progress-container {
+  height: 6px !important;
+  margin-top: 7px !important;
+  overflow: hidden;
+  background: var(--tg-track) !important;
+  border: 1px solid var(--tg-row-line);
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+#chapterList .league-table td:nth-child(4) .progress-bar {
+  height: 100% !important;
+  border-radius: inherit !important;
+}
+#chapterList .league-table .league-updated { white-space: nowrap; }
+#chapterList .league-table .nudge-btn:focus-visible {
+  opacity: 1 !important;
+  outline: 2px solid var(--tg-focus) !important;
+  outline-offset: 2px !important;
+}
+@media (hover: hover) {
+  #chapterList .league-table .nudge-btn { opacity: 0; transition: opacity .14s ease; }
+  #chapterList .league-table tr:hover .nudge-btn,
+  #chapterList .league-table .nudge-btn:focus-visible { opacity: 1; }
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #chapterList .league-table tbody td { background: var(--tg-row-fill) !important; }
+  #chapterList .league-table tbody tr:hover > td { background: var(--tg-row-hover) !important; }
+  #chapterList .league-table tbody tr.me > td { background: var(--tg-row-selected) !important; }
+  #chapterList .league-table tbody tr.me:hover > td { background: var(--tg-row-hover) !important; }
+}
+[data-theme="dark"] #chapterList .league-table tbody tr.me > td {
+  box-shadow: none !important;
+}
+
+/* ---------------- Settings: grouped, readable glass controls ---------------- */
+#settingsModal .modal-content {
+  background: var(--c-bg) !important;
+  border: 1px solid var(--tg-panel-line) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--liquid-modal-shadow), inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+#settingsModal .settings-body {
+  display: grid;
+  gap: 12px !important;
+  padding: 14px 22px 24px !important;
+}
+#settingsModal .settings-section {
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 1px solid var(--tg-section-line) !important;
+  border-radius: 14px !important;
+  background: var(--c-bg) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 8px rgba(14,18,24,.035) !important;
+}
+#settingsModal .settings-section:last-child { padding-bottom: 16px !important; }
+#settingsModal .settings-section h2,
+#settingsModal .settings-section h4 {
+  margin: 0 0 12px !important;
+  color: var(--c-ink-3) !important;
+  line-height: 1.4;
+}
+#settingsModal .settings-section.danger-zone { border-color: rgba(180,35,24,.24) !important; }
+#settingsModal .settings-row,
+#settingsModal .settings-check {
+  min-width: 0;
+  gap: 12px;
+  padding: 9px 0 !important;
+  color: var(--c-ink) !important;
+  line-height: 1.45;
+}
+#settingsModal .settings-row > span:first-child,
+#settingsModal .settings-check > span:first-child { min-width: 0; }
+#settingsModal .settings-row small,
+#settingsModal .settings-check small { color: var(--c-ink-3) !important; line-height: 1.45; }
+#settingsModal .settings-check {
+  border-radius: 9px;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+#settingsModal .settings-check:hover { background: var(--c-hover); }
+#settingsModal .settings-check:focus-within {
+  box-shadow: 0 0 0 3px var(--tg-focus-halo);
+}
+#settingsModal .settings-check:has(input:disabled) { opacity: .58; cursor: not-allowed; }
+#settingsModal .settings-grid2 label { min-width: 0; color: var(--c-ink-2) !important; }
+#settingsModal .settings-grid2 input { min-width: 0; }
+#settingsModal .settings-content,
+#settingsModal .settings-section,
+#settingsModal .settings-grid2 label { color: var(--c-ink); }
+#settingsModal input::placeholder,
+#settingsModal textarea::placeholder,
+#regModal input::placeholder,
+#regModal textarea::placeholder {
+  color: var(--c-ink-3) !important;
+  opacity: .88;
+}
+#settingsModal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select.input, textarea.input, .cselect-btn, .cdate-btn) {
+  color: var(--c-ink) !important;
+  background: var(--c-bg) !important;
+  border: 1px solid var(--tg-control-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22) !important;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+#settingsModal select.input,
+#regModal select.input { color-scheme: light; }
+[data-theme="dark"] #settingsModal select.input,
+[data-theme="dark"] #regModal select.input { color-scheme: dark; }
+#settingsModal select.input option,
+#regModal select.input option { color: var(--c-ink); background: var(--c-bg); }
+#settingsModal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select.input, textarea.input, .cselect-btn, .cdate-btn):hover:not(:disabled) {
+  border-color: var(--tg-control-hover-line) !important;
+}
+#settingsModal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select.input, textarea.input, .cselect-btn, .cdate-btn):focus-visible {
+  outline: none !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: 0 0 0 3px var(--tg-focus-halo), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+#settingsModal :is(input, select, textarea, button):disabled {
+  opacity: .52;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+#settingsModal input[type="checkbox"]:not(.cui-native) {
+  background-color: var(--c-bg) !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+#settingsModal input[type="checkbox"]:not(.cui-native):checked {
+  background-color: var(--c-active) !important;
+  border-color: var(--c-active) !important;
+}
+#settingsModal input[type="checkbox"]:not(.cui-native):focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px var(--tg-focus-halo) !important;
+}
+#settingsModal .cselect-menu,
+#settingsModal .ccal {
+  background: var(--c-bg) !important;
+  border-color: var(--tg-control-line) !important;
+  box-shadow: 0 14px 34px rgba(12,16,22,.16), inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+#settingsModal .cselect-opt { color: var(--c-ink) !important; }
+#settingsModal .cselect-opt:hover,
+#settingsModal .cselect-opt:focus-visible {
+  background: var(--c-hover) !important;
+  outline: none !important;
+}
+#settingsModal .cselect-opt.is-selected {
+  color: var(--c-ink) !important;
+  background: var(--c-fill) !important;
+  box-shadow: inset 0 0 0 1px var(--tg-control-line);
+}
+#settingsModal .cnum-btn {
+  color: var(--c-ink-2) !important;
+  border-color: var(--tg-control-line) !important;
+  background: transparent !important;
+}
+#settingsModal .cnum-btn:hover:not(:disabled) { background: var(--c-hover) !important; }
+#settingsModal .btn.secondary {
+  color: var(--c-ink) !important;
+  background: var(--c-bg) !important;
+  border-color: var(--tg-control-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24) !important;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+#settingsModal .btn.secondary:hover:not(:disabled) {
+  color: var(--c-ink) !important;
+  background: var(--c-hover) !important;
+  border-color: var(--tg-control-hover-line) !important;
+}
+#settingsModal .btn.secondary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(17,20,27,.12) !important;
+}
+#settingsModal .btn.seg-btn.is-active,
+#settingsModal .btn.secondary.is-active {
+  color: var(--c-ink) !important;
+  background: var(--c-fill) !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 1px 4px rgba(17,20,27,.08) !important;
+}
+#settingsModal .btn:focus-visible,
+#settingsModal .close-btn:focus-visible,
+#settingsModal .accent-dot:focus-visible,
+#regModal .btn:focus-visible,
+#regModal select:focus-visible,
+#regModal .reg-subject:focus-within {
+  outline: 2px solid var(--tg-focus) !important;
+  outline-offset: 3px !important;
+}
+#settingsModal .accent-dot {
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+#settingsModal .accent-dot:hover:not(:disabled) { transform: scale(1.06); }
+#settingsModal .accent-dot.is-active {
+  outline: 2px solid var(--tg-focus);
+  outline-offset: 2px;
+}
+#settingsModal .close-btn {
+  color: var(--c-ink-2) !important;
+  background: var(--c-bg) !important;
+  border-color: var(--tg-control-line) !important;
+}
+#settingsModal .close-btn:hover { background: var(--c-hover) !important; }
+
+/* ---------------- Profile opened from a standings name/avatar ---------------- */
+#profileModal {
+  background: var(--liquid-backdrop);
+  backdrop-filter: blur(var(--liquid-backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--liquid-backdrop-blur));
+}
+#profileModal .modal-content {
+  background: var(--c-bg) !important;
+  border: 1px solid var(--tg-panel-line) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--liquid-modal-shadow), inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+#profileModal .league-avatar,
+#profileModal .league-avatar-img {
+  border: 1px solid var(--tg-avatar-line) !important;
+  border-radius: 13px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 3px 8px rgba(14,18,24,.14);
+}
+#profileModal .pill {
+  color: var(--c-ink-2) !important;
+  background: var(--c-bg) !important;
+  border-color: var(--tg-section-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* ---------------- First-run stream and subject picker ---------------- */
+#regModal .modal-content.settings-content {
+  width: min(640px, calc(100vw - 28px)) !important;
+  max-width: 640px !important;
+  max-height: min(92vh, 780px) !important;
+  overflow: hidden !important;
+  border: 1px solid var(--tg-panel-line) !important;
+  border-radius: 22px !important;
+  background: var(--c-bg) !important;
+  box-shadow: 0 24px 64px rgba(17,20,27,.22), inset 0 1px 0 rgba(255,255,255,.32) !important;
+}
+#regModal .modal-header {
+  flex: 0 0 auto;
+  margin-bottom: 10px !important;
+}
+#regModal .modal-content > p {
+  flex: 0 0 auto;
+  max-width: 62ch;
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
+  color: var(--c-ink-2) !important;
+  line-height: 1.55;
+}
+#regModal .modal-content > label {
+  flex: 0 0 auto;
+  gap: 7px !important;
+  color: var(--c-ink) !important;
+}
+#regModal #regStream {
+  width: 100%;
+  min-width: 0;
+  color: var(--c-ink) !important;
+  background: var(--c-bg) !important;
+  border: 1px solid var(--tg-control-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+#regModal #regStream:focus-visible {
+  outline: none !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: 0 0 0 3px var(--tg-focus-halo), inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+#regModal .cselect-btn {
+  width: 100%;
+  color: var(--c-ink) !important;
+  background: var(--c-bg) !important;
+  border: 1px solid var(--tg-control-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+#regModal .cselect-btn:hover:not(:disabled) {
+  background: var(--c-hover) !important;
+  border-color: var(--tg-control-hover-line) !important;
+}
+#regModal .cselect-btn:focus-visible {
+  outline: none !important;
+  border-color: var(--tg-control-hover-line) !important;
+  box-shadow: 0 0 0 3px var(--tg-focus-halo), inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+#regModal .cselect-menu {
+  z-index: 1320;
+  background: var(--c-bg) !important;
+  border-color: var(--tg-control-line) !important;
+  box-shadow: 0 14px 34px rgba(12,16,22,.18), inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+#regModal .cselect-opt { color: var(--c-ink) !important; }
+#regModal .cselect-opt:hover,
+#regModal .cselect-opt:focus-visible {
+  color: var(--c-ink) !important;
+  background: var(--c-hover) !important;
+  outline: none !important;
+}
+#regModal .cselect-opt.is-selected {
+  color: var(--c-ink) !important;
+  background: var(--c-fill) !important;
+  box-shadow: inset 0 0 0 1px var(--tg-control-line);
+}
+#regModal .cselect-opt:disabled { opacity: .48; cursor: not-allowed; }
+#regModal #regSubjects,
+#settingsModal #cfgSubjects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  max-height: min(34vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding: 8px;
+  border: 1px solid var(--tg-section-line) !important;
+  border-radius: 14px !important;
+  background: var(--c-bg) !important;
+}
+#settingsModal #cfgSubjects {
+  max-height: min(30vh, 250px);
+  margin-top: 10px !important;
+}
+#regModal .reg-subject,
+#settingsModal .reg-subject {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px !important;
+  border: 1px solid var(--tg-control-line) !important;
+  border-radius: 11px !important;
+  color: var(--c-ink) !important;
+  background: var(--c-bg) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20);
+  font-size: .86rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+#regModal .reg-subject input,
+#settingsModal .reg-subject input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+#regModal .reg-subject:hover,
+#settingsModal .reg-subject:hover {
+  border-color: var(--tg-control-hover-line) !important;
+  background: var(--c-hover) !important;
+  transform: translateY(-1px);
+}
+#regModal .reg-subject:focus-within,
+#settingsModal .reg-subject:focus-within {
+  outline: 2px solid var(--tg-focus) !important;
+  outline-offset: 2px !important;
+}
+#regModal .reg-subject:has(input:checked),
+#settingsModal .reg-subject:has(input:checked) {
+  border-color: var(--tg-control-hover-line) !important;
+  background: var(--c-fill) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 2px 7px rgba(17,20,27,.07);
+}
+#regModal .reg-subject:has(input:disabled),
+#settingsModal .reg-subject:has(input:disabled) {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+#regModal #regSave {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #settingsModal .modal-content {
+    background: var(--tg-settings-fill) !important;
+    backdrop-filter: saturate(128%) blur(16px) !important;
+    -webkit-backdrop-filter: saturate(128%) blur(16px) !important;
+  }
+  #settingsModal .settings-section {
+    background: var(--tg-section-fill) !important;
+    backdrop-filter: saturate(112%) blur(7px);
+    -webkit-backdrop-filter: saturate(112%) blur(7px);
+  }
+  #settingsModal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select.input, textarea.input, .cselect-btn, .cdate-btn),
+  #settingsModal .btn.secondary {
+    background: var(--tg-control-fill) !important;
+  }
+  #settingsModal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select.input, textarea.input, .cselect-btn, .cdate-btn):hover:not(:disabled),
+  #settingsModal .btn.secondary:hover:not(:disabled) {
+    background: var(--tg-control-hover) !important;
+  }
+  #settingsModal .btn.seg-btn.is-active,
+  #settingsModal .btn.secondary.is-active { background: var(--tg-selected-fill) !important; }
+  #settingsModal .cselect-menu,
+  #settingsModal .ccal { background: var(--tg-panel-fill) !important; }
+  #settingsModal .cselect-opt.is-selected { background: var(--tg-selected-fill) !important; }
+  #settingsModal input[type="checkbox"]:not(.cui-native):not(:checked) { background-color: rgba(255,255,255,.08) !important; }
+  #profileModal .modal-content {
+    background: var(--tg-settings-fill) !important;
+    backdrop-filter: saturate(128%) blur(16px);
+    -webkit-backdrop-filter: saturate(128%) blur(16px);
+  }
+  #profileModal .pill { background: var(--tg-section-fill) !important; }
+  #regModal .modal-content.settings-content {
+    background: var(--tg-panel-fill) !important;
+    backdrop-filter: saturate(124%) blur(20px);
+    -webkit-backdrop-filter: saturate(124%) blur(20px);
+  }
+  #regModal #regSubjects,
+  #settingsModal #cfgSubjects { background: var(--tg-list-fill) !important; }
+  #regModal .reg-subject,
+  #settingsModal .reg-subject { background: var(--tg-control-fill) !important; }
+  #regModal .reg-subject:hover,
+  #settingsModal .reg-subject:hover { background: var(--tg-control-hover) !important; }
+  #regModal .reg-subject:has(input:checked),
+  #settingsModal .reg-subject:has(input:checked) { background: var(--tg-selected-fill) !important; }
+  #regModal #regStream { background: var(--tg-control-fill) !important; }
+  #regModal #regStream:hover { background: var(--tg-control-hover) !important; }
+  #regModal .cselect-btn { background: var(--tg-control-fill) !important; }
+  #regModal .cselect-btn:hover:not(:disabled) { background: var(--tg-control-hover) !important; }
+  #regModal .cselect-menu { background: var(--tg-panel-fill) !important; }
+  #regModal .cselect-opt.is-selected { background: var(--tg-selected-fill) !important; }
+}
+
+[data-theme="dark"] #settingsModal .settings-section.danger-zone {
+  border-color: rgba(255,123,114,.24) !important;
+}
+[data-theme="dark"] #settingsModal input[type="checkbox"]:not(.cui-native):checked {
+  background-color: var(--c-active) !important;
+  border-color: var(--c-active) !important;
+}
+[data-theme="dark"] #regModal #regSave {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+
+@media (max-width: 700px) {
+  #settingsModal .settings-body { gap: 10px !important; padding: 12px 14px 18px !important; }
+  #settingsModal .settings-section { padding: 13px !important; border-radius: 12px !important; }
+  #settingsModal .settings-row { flex-wrap: wrap; align-items: flex-start; }
+  #settingsModal .settings-check { align-items: flex-start; }
+  #settingsModal .settings-check input { margin-top: 2px; }
+  #regModal .modal-content.settings-content {
+    width: calc(100vw - 24px) !important;
+    max-height: min(92dvh, 780px) !important;
+    border-radius: 19px !important;
+  }
+  #regModal #regSubjects {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(32vh, 260px);
+    gap: 6px;
+    padding: 7px;
+  }
+  #regModal .reg-subject,
+  #settingsModal .reg-subject { min-height: 40px; }
+}
+
+@media (max-width: 380px) {
+  #settingsModal .settings-body { padding-inline: 11px !important; }
+  #settingsModal .settings-section { padding: 11px !important; }
+  #regModal .modal-content.settings-content { width: calc(100vw - 18px) !important; }
+  #regModal .modal-content > p { font-size: .84rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chapterList .league-table tbody td,
+  #settingsModal .settings-check,
+  #settingsModal .btn.secondary,
+  #settingsModal .accent-dot,
+  #regModal .reg-subject,
+  #settingsModal .reg-subject { transition: none !important; }
+  #regModal .reg-subject:hover,
+  #settingsModal .reg-subject:hover,
+  #settingsModal .accent-dot:hover { transform: none !important; }
+}
