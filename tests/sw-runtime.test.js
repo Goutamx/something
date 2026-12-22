@@ -77,7 +77,7 @@ async function runActivate() {
     handlers.activate({ waitUntil(promise) { completion = promise; } });
     await completion;
     assert.equal(claimed, true);
-    assert.deepEqual(Array.from(store.keys()), ['studyleague-v61']);
+    assert.deepEqual(Array.from(store.keys()), ['studyleague-v62']);
 }
 async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     let result;
@@ -91,12 +91,16 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
 
 (async function main() {
     await runInstall();
-    const shellAssets = store.get('studyleague-v61');
+    const shellAssets = store.get('studyleague-v62');
     assert.ok(shellAssets.has('./ios.css'), 'offline shell must precache the mobile UI stylesheet');
     assert.ok(shellAssets.has('./desktop-glass.css'), 'offline shell must precache the desktop UI stylesheet');
     assert.ok(shellAssets.has('./navigation.css'), 'offline shell must precache the responsive navigation stylesheet');
     assert.ok(shellAssets.has('./targeted-glass.css'), 'offline shell must precache the targeted glass stylesheet');
     assert.ok(shellAssets.has('./sitewide-glass.css'), 'offline shell must precache the site-wide glass stylesheet');
+    assert.ok(shellAssets.has('./liquidglass-init.js'), 'offline shell must precache the WebGL glass initializer');
+    assert.ok(shellAssets.has('./vendor/ybouane-liquidglass-1.0.3.js'), 'offline shell must precache the pinned glass bundle');
+    assert.ok(shellAssets.has('./vendor/LIQUIDGLASS-LICENSE.txt'), 'offline shell must precache the upstream license');
+    assert.ok(shellAssets.has('./vendor/THIRD-PARTY-NOTICES.txt'), 'offline shell must precache bundled third-party notices');
     await runActivate();
 
     const versionCalls = fetchCalls;
@@ -116,7 +120,7 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     const navigation = await fetchFromWorker({ url: 'https://study.test/', mode: 'navigate' });
     assert.equal((await navigation).label, 'fresh-page');
     await Promise.all(pendingWrites);
-    const appCache = store.get('studyleague-v61');
+    const appCache = store.get('studyleague-v62');
     assert.equal(appCache.get('./index.html').label, 'fresh-page', 'successful navigation refreshes the app shell');
 
     fetchImpl = () => Promise.reject(new Error('offline'));
