@@ -1,0 +1,481 @@
+/* StudyLeague site-wide liquid-glass layer.
+   Presentation only: use shared material tokens, keep route/content geometry intact. */
+:root {
+  /* Chrome: clear enough to reveal the page wash, with an uninterrupted edge. */
+  --liquid-blur: 26px;
+  --liquid-saturation: 138%;
+  --liquid-backdrop-blur: 5px;
+  --liquid-dock-fill:
+    radial-gradient(ellipse 132% 110% at 14% -32%, rgba(255,255,255,.34), transparent 62%),
+    linear-gradient(145deg, rgba(255,255,255,.26), rgba(247,245,239,.12) 56%, rgba(255,255,255,.20));
+  --liquid-modal-fill:
+    radial-gradient(ellipse 140% 90% at 13% -20%, rgba(255,255,255,.43), transparent 62%),
+    linear-gradient(145deg, rgba(255,255,255,.42), rgba(245,243,237,.24) 56%, rgba(255,255,255,.34));
+  --liquid-rim: rgba(255,255,255,.66);
+  --liquid-edge:
+    inset 0 1px 0 rgba(255,255,255,.78),
+    inset 0 -1px 0 rgba(255,255,255,.20),
+    inset 1px 0 0 rgba(255,255,255,.12),
+    inset -1px 0 0 rgba(255,255,255,.08);
+  --liquid-dock-shadow: 0 22px 54px rgba(39,42,48,.14), 0 4px 14px rgba(39,42,48,.06);
+  --liquid-modal-shadow: 0 32px 82px rgba(25,29,38,.22), 0 7px 22px rgba(25,29,38,.09);
+  --liquid-hover-fill:
+    radial-gradient(ellipse 145% 110% at 20% -12%, rgba(255,255,255,.50), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.36), rgba(241,239,233,.20));
+  --liquid-selected-fill:
+    radial-gradient(ellipse 145% 110% at 20% -12%, rgba(255,255,255,.60), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.44), rgba(229,235,245,.26));
+  --liquid-pressed-fill: linear-gradient(145deg, rgba(222,229,239,.36), rgba(255,255,255,.16));
+  --liquid-hover-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(255,255,255,.12), 0 4px 12px rgba(38,43,54,.075);
+  --liquid-selected-shadow: inset 0 1px 0 rgba(255,255,255,.78), inset 0 -1px 0 rgba(255,255,255,.18), 0 5px 16px rgba(36,49,71,.12);
+  --liquid-pressed-shadow: inset 0 2px 5px rgba(28,34,46,.15), inset 0 1px 0 rgba(255,255,255,.34);
+  --liquid-selected-rim: rgba(255,255,255,.76);
+  --liquid-backdrop: rgba(34,38,48,.20);
+
+  /* Surface strengths: panel > embedded row > control. The opaque base values
+     are retained for browsers without backdrop-filter. */
+  --sl-glass-blur: 20px;
+  --sl-glass-saturation: 132%;
+  --sl-glass-panel-base: #fbf9f5;
+  --sl-glass-panel-fill:
+    radial-gradient(ellipse 132% 92% at 13% -18%, rgba(255,255,255,.35), transparent 60%),
+    linear-gradient(145deg, rgba(255,255,255,.28), rgba(247,245,239,.15) 54%, rgba(255,255,255,.22));
+  --sl-glass-panel-border: rgba(255,255,255,.70);
+  --sl-glass-panel-shadow: 0 18px 42px rgba(53,49,42,.105), 0 3px 10px rgba(53,49,42,.045), inset 0 1px 0 rgba(255,255,255,.78), inset 0 -1px 0 rgba(255,255,255,.16);
+  --sl-glass-inner-fill: linear-gradient(145deg, rgba(255,255,255,.25), rgba(246,244,238,.12));
+  --sl-glass-row-fill: rgba(255,255,255,.18);
+  --sl-glass-row-hover: rgba(255,255,255,.29);
+  --sl-glass-row-selected: rgba(255,255,255,.38);
+  --sl-glass-control-base: #f8f6f0;
+  --sl-glass-control-fill: linear-gradient(145deg, rgba(255,255,255,.46), rgba(246,244,238,.25));
+  --sl-glass-control-hover: linear-gradient(145deg, rgba(255,255,255,.60), rgba(244,242,236,.36));
+  --sl-glass-control-border: rgba(91,88,80,.24);
+  --sl-glass-control-hover-border: rgba(70,70,67,.38);
+  --sl-glass-selected-fill:
+    radial-gradient(ellipse 140% 100% at 18% -16%, rgba(255,255,255,.60), transparent 62%),
+    linear-gradient(145deg, rgba(255,255,255,.44), rgba(230,236,247,.25));
+  --sl-glass-selected-border: rgba(71,93,153,.38);
+  --sl-glass-focus-ring: #2563eb;
+  --sl-glass-focus-halo: rgba(37,99,235,.20);
+  --sl-glass-scrim: rgba(33,37,47,.22);
+  --sl-glass-popover-base: #f7f5ef;
+  --sl-glass-popover-fill:
+    radial-gradient(ellipse 140% 90% at 15% -16%, rgba(255,255,255,.52), transparent 62%),
+    linear-gradient(145deg, rgba(255,255,255,.55), rgba(242,240,234,.36));
+  --sl-glass-popover-shadow: 0 22px 58px rgba(25,29,38,.20), 0 4px 14px rgba(25,29,38,.08), inset 0 1px 0 rgba(255,255,255,.86);
+  --sl-glass-modal-base: #f5f3ed;
+  --sl-glass-modal-fill: var(--liquid-modal-fill);
+  --sl-glass-modal-border: rgba(255,255,255,.72);
+  --sl-glass-topbar-fill:
+    radial-gradient(ellipse 135% 120% at 12% -25%, rgba(255,255,255,.42), transparent 60%),
+    linear-gradient(145deg, rgba(255,255,255,.36), rgba(244,242,236,.18));
+  --sl-glass-topbar-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 8px 26px rgba(39,42,48,.055);
+
+  /* Keep the focused leaderboard/onboarding/Settings pass on this same system. */
+  --tg-panel-fill: var(--sl-glass-popover-fill);
+  --tg-settings-fill: var(--sl-glass-modal-fill);
+  --tg-section-fill: var(--sl-glass-inner-fill);
+  --tg-list-fill: var(--sl-glass-panel-fill);
+  --tg-control-fill: var(--sl-glass-control-fill);
+  --tg-control-hover: var(--sl-glass-control-hover);
+  --tg-selected-fill: var(--sl-glass-selected-fill);
+  --tg-row-fill: var(--sl-glass-row-fill);
+  --tg-row-hover: var(--sl-glass-row-hover);
+  --tg-row-selected: var(--sl-glass-row-selected);
+  --tg-panel-line: var(--sl-glass-panel-border);
+  --tg-section-line: rgba(255,255,255,.52);
+  --tg-control-line: var(--sl-glass-control-border);
+  --tg-control-hover-line: var(--sl-glass-control-hover-border);
+  --tg-row-line: rgba(79,76,68,.16);
+  --tg-focus: var(--sl-glass-focus-ring);
+  --tg-focus-halo: var(--sl-glass-focus-halo);
+  --tg-avatar-line: rgba(255,255,255,.82);
+  --tg-track: rgba(80,79,75,.14);
+  --tg-tag-fill: rgba(255,255,255,.48);
+}
+
+[data-theme="dark"] {
+  --liquid-dock-fill:
+    radial-gradient(ellipse 132% 110% at 14% -32%, rgba(204,218,247,.14), transparent 62%),
+    linear-gradient(145deg, rgba(48,55,72,.31), rgba(20,23,32,.20) 56%, rgba(39,44,59,.26));
+  --liquid-modal-fill:
+    radial-gradient(ellipse 140% 90% at 13% -20%, rgba(208,221,247,.15), transparent 62%),
+    linear-gradient(145deg, rgba(48,54,70,.58), rgba(22,26,36,.42) 56%, rgba(39,44,58,.52));
+  --liquid-rim: rgba(208,220,245,.24);
+  --liquid-edge:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.055),
+    inset 1px 0 0 rgba(255,255,255,.07),
+    inset -1px 0 0 rgba(255,255,255,.04);
+  --liquid-dock-shadow: 0 26px 64px rgba(0,0,0,.34), 0 5px 16px rgba(0,0,0,.16);
+  --liquid-modal-shadow: 0 34px 86px rgba(0,0,0,.38), 0 8px 24px rgba(0,0,0,.2);
+  --liquid-hover-fill:
+    radial-gradient(ellipse 145% 110% at 20% -12%, rgba(220,230,250,.14), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+  --liquid-selected-fill:
+    radial-gradient(ellipse 145% 110% at 20% -12%, rgba(220,230,250,.19), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.12), rgba(195,210,240,.05));
+  --liquid-pressed-fill: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.045));
+  --liquid-hover-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.045), 0 4px 12px rgba(0,0,0,.18);
+  --liquid-selected-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -1px 0 rgba(255,255,255,.065), 0 5px 16px rgba(0,0,0,.24);
+  --liquid-pressed-shadow: inset 0 2px 5px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14);
+  --liquid-selected-rim: rgba(210,223,249,.32);
+  --liquid-backdrop: rgba(3,5,9,.42);
+
+  --sl-glass-blur: 24px;
+  --sl-glass-saturation: 138%;
+  --sl-glass-panel-base: #191b25;
+  --sl-glass-panel-fill:
+    radial-gradient(ellipse 132% 92% at 13% -18%, rgba(206,219,247,.12), transparent 60%),
+    linear-gradient(145deg, rgba(52,59,76,.45), rgba(22,25,35,.31) 54%, rgba(40,45,60,.40));
+  --sl-glass-panel-border: rgba(211,222,245,.22);
+  --sl-glass-panel-shadow: 0 22px 48px rgba(0,0,0,.30), 0 3px 12px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(255,255,255,.055);
+  --sl-glass-inner-fill: linear-gradient(145deg, rgba(222,231,248,.075), rgba(255,255,255,.028));
+  --sl-glass-row-fill: rgba(211,222,245,.06);
+  --sl-glass-row-hover: rgba(211,222,245,.105);
+  --sl-glass-row-selected: rgba(211,222,245,.14);
+  --sl-glass-control-base: #20232e;
+  --sl-glass-control-fill: linear-gradient(145deg, rgba(224,233,250,.105), rgba(255,255,255,.045));
+  --sl-glass-control-hover: linear-gradient(145deg, rgba(224,233,250,.15), rgba(255,255,255,.065));
+  --sl-glass-control-border: rgba(220,229,246,.19);
+  --sl-glass-control-hover-border: rgba(224,233,250,.32);
+  --sl-glass-selected-fill:
+    radial-gradient(ellipse 140% 100% at 18% -16%, rgba(220,230,250,.18), transparent 62%),
+    linear-gradient(145deg, rgba(220,230,250,.12), rgba(172,190,224,.055));
+  --sl-glass-selected-border: rgba(190,207,239,.42);
+  --sl-glass-focus-ring: #b9cbff;
+  --sl-glass-focus-halo: rgba(185,203,255,.24);
+  --sl-glass-scrim: rgba(2,4,9,.48);
+  --sl-glass-popover-base: #20232e;
+  --sl-glass-popover-fill:
+    radial-gradient(ellipse 140% 90% at 15% -16%, rgba(213,226,250,.14), transparent 62%),
+    linear-gradient(145deg, rgba(48,54,70,.66), rgba(21,24,33,.53));
+  --sl-glass-popover-shadow: 0 24px 62px rgba(0,0,0,.46), 0 4px 14px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.15);
+  --sl-glass-modal-base: #191b25;
+  --sl-glass-modal-fill: var(--liquid-modal-fill);
+  --sl-glass-modal-border: rgba(214,224,244,.23);
+  --sl-glass-topbar-fill:
+    radial-gradient(ellipse 135% 120% at 12% -25%, rgba(206,219,247,.13), transparent 60%),
+    linear-gradient(145deg, rgba(46,52,68,.48), rgba(23,26,36,.32));
+  --sl-glass-topbar-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 8px 26px rgba(0,0,0,.18);
+
+  --tg-section-line: rgba(220,229,247,.17);
+  --tg-row-line: rgba(221,229,244,.15);
+  --tg-avatar-line: rgba(229,236,249,.50);
+  --tg-track: rgba(238,241,247,.15);
+  --tg-tag-fill: rgba(255,255,255,.085);
+}
+
+/* Let the existing light/dark page wash show through on both large and small
+   screens; the main scroller remains the same element and keeps its behavior. */
+#main { background: transparent !important; }
+
+/* Shared content surfaces: one filter per outer panel, never stacked on its
+   children. The opaque base is the no-filter fallback. */
+#chapterList :is(
+  .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+  .v2-stat, .overview-card, .focus-card, .exam-card, .insights-card,
+  .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+  .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+  .sl-dm-card, .sl-msgr, .notes-head, .note-card
+),
+.content-area > .l5c-hero {
+  background-color: var(--sl-glass-panel-base) !important;
+  background-image: var(--sl-glass-panel-fill) !important;
+  border-color: var(--sl-glass-panel-border) !important;
+  box-shadow: var(--sl-glass-panel-shadow) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #chapterList :is(
+    .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+    .v2-stat, .overview-card, .focus-card, .exam-card, .insights-card,
+    .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+    .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+    .sl-dm-card, .sl-msgr, .notes-head, .note-card
+  ),
+  .content-area > .l5c-hero {
+    background-color: transparent !important;
+    backdrop-filter: saturate(var(--sl-glass-saturation)) blur(var(--sl-glass-blur));
+    -webkit-backdrop-filter: saturate(var(--sl-glass-saturation)) blur(var(--sl-glass-blur));
+  }
+}
+
+/* The home hero gets a slightly brighter lens; ordinary cards stay quieter. */
+.content-area > .l5c-hero {
+  background-image:
+    radial-gradient(ellipse 120% 120% at 12% -30%, rgba(255,255,255,.44), transparent 58%),
+    linear-gradient(135deg, rgba(255,255,255,.34), rgba(245,243,236,.17) 58%, rgba(255,255,255,.24)) !important;
+}
+[data-theme="dark"] .content-area > .l5c-hero {
+  background-image:
+    radial-gradient(ellipse 120% 120% at 12% -30%, rgba(214,226,249,.14), transparent 58%),
+    linear-gradient(135deg, rgba(55,62,80,.57), rgba(22,26,36,.39) 58%, rgba(43,48,63,.48)) !important;
+}
+
+/* Hover opens the material a little instead of replacing it with an opaque fill. */
+#chapterList .card:hover {
+  background-image: var(--sl-glass-panel-fill) !important;
+  border-color: var(--sl-glass-panel-border) !important;
+  box-shadow: var(--sl-glass-panel-shadow) !important;
+  transform: none;
+}
+@media (hover: hover) {
+  #chapterList :is(.subject-card, .chapter-row, .v2-subject, .v2-quick-card):hover {
+    background-color: transparent !important;
+    background-image: var(--liquid-hover-fill) !important;
+    border-color: var(--liquid-selected-rim) !important;
+    box-shadow: var(--liquid-hover-shadow) !important;
+    transform: translateY(-1px);
+  }
+}
+
+/* Inset rows and charts keep their existing structure, but borrow the same
+   translucent material for unselected, hover, and selected states. */
+#chapterList :is(.todo-item, .checkbox-item, .sl-now-pill, .sl-now-detail,
+  .sl-feed-group > summary, .sl-feed-ic, .sl-feed-count, .sl-feed-t,
+  .sl-bub, .sl-rx button, .sl-convo, .sl-tab:not(.on), .sn-chip, .pill) {
+  background-color: var(--sl-glass-row-fill) !important;
+  border-color: var(--tg-row-line) !important;
+}
+#chapterList .checkbox-item.checked,
+#chapterList .sl-now-pill.is-open,
+#chapterList .sl-convo.on,
+#chapterList .sl-feed-group[open] > summary {
+  background: var(--sl-glass-selected-fill) !important;
+  border-color: var(--sl-glass-selected-border) !important;
+}
+#chapterList .sl-mine .sl-bub {
+  background: var(--c-active) !important;
+  border-color: var(--c-active) !important;
+}
+#chapterList .league-table tbody td {
+  background: var(--sl-glass-row-fill) !important;
+  border-color: var(--tg-row-line) !important;
+}
+#chapterList .league-table tbody tr:hover > td {
+  background: var(--sl-glass-row-hover) !important;
+}
+#chapterList .league-table tbody tr.me > td {
+  background: var(--sl-glass-row-selected) !important;
+}
+#chapterList .league-table tbody tr.me:hover > td {
+  background: var(--sl-glass-row-hover) !important;
+}
+#chapterList .v2-notice {
+  background: var(--sl-glass-row-fill) !important;
+  border-color: var(--tg-row-line) !important;
+}
+
+/* Responsive nav chrome uses the same tokens at desktop, tablet, and phone. */
+.v2-topbar {
+  background: var(--sl-glass-topbar-fill) !important;
+  border-color: var(--tg-row-line) !important;
+  box-shadow: var(--sl-glass-topbar-shadow) !important;
+  backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+  -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+}
+#sidebar.v2-navigation-dock {
+  background: var(--liquid-dock-fill) !important;
+  border-color: var(--liquid-rim) !important;
+  box-shadow: var(--liquid-dock-shadow), var(--liquid-edge) !important;
+  backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
+  -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
+}
+#sidebar .v2-community-menu:not([hidden]) {
+  background-color: var(--sl-glass-popover-base) !important;
+  background-image: var(--sl-glass-popover-fill) !important;
+  border-color: var(--sl-glass-panel-border) !important;
+  box-shadow: var(--sl-glass-popover-shadow) !important;
+  backdrop-filter: saturate(var(--sl-glass-saturation)) blur(20px);
+  -webkit-backdrop-filter: saturate(var(--sl-glass-saturation)) blur(20px);
+}
+
+/* Selects, calendar, exam-picker, and focus-target menus share one popover tier. */
+:is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel) {
+  background-color: var(--sl-glass-popover-base) !important;
+  background-image: var(--sl-glass-popover-fill) !important;
+  border-color: var(--sl-glass-panel-border) !important;
+  box-shadow: var(--sl-glass-popover-shadow) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel) {
+    background-color: transparent !important;
+    backdrop-filter: saturate(var(--sl-glass-saturation)) blur(18px);
+    -webkit-backdrop-filter: saturate(var(--sl-glass-saturation)) blur(18px);
+  }
+}
+
+/* Every app dialog, not only Settings, uses the same translucent pane and veil. */
+.modal {
+  background: var(--sl-glass-scrim) !important;
+  backdrop-filter: saturate(112%) blur(var(--liquid-backdrop-blur)) !important;
+  -webkit-backdrop-filter: saturate(112%) blur(var(--liquid-backdrop-blur)) !important;
+}
+:is(#settingsModal, #inboxModal, #regModal, #profileModal, #noteModal,
+  #snUploadModal, #notes-modal, #appDlgModal) .modal-content {
+  background-color: var(--sl-glass-modal-base) !important;
+  background-image: var(--sl-glass-modal-fill) !important;
+  border-color: var(--sl-glass-modal-border) !important;
+  box-shadow: var(--liquid-modal-shadow), var(--liquid-edge) !important;
+  backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
+  -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :is(#settingsModal, #inboxModal, #regModal, #profileModal, #noteModal,
+    #snUploadModal, #notes-modal, #appDlgModal) .modal-content {
+    background-color: transparent !important;
+  }
+}
+:is(#settingsModal, #inboxModal, #regModal, #profileModal, #noteModal,
+  #snUploadModal, #notes-modal, #appDlgModal) .modal-header {
+  border-color: var(--tg-row-line) !important;
+  background: transparent !important;
+}
+#settingsModal .settings-section {
+  background-color: var(--sl-glass-panel-base) !important;
+  background-image: var(--sl-glass-inner-fill) !important;
+  border-color: var(--tg-section-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 2px 8px rgba(14,18,24,.035) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #settingsModal .settings-section { background-color: transparent !important; }
+}
+#settingsModal .settings-check:hover { background: var(--sl-glass-row-fill) !important; }
+#settingsModal .settings-check:focus-within {
+  outline: 2px solid var(--sl-glass-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sl-glass-focus-halo) !important;
+}
+
+/* Glass controls stay more opaque than their parent panel so labels, values,
+   and keyboard focus remain easy to read. Native options keep OS rendering. */
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .cnum .input, .todo-input-row input, .sl-search,
+  .sl-composer .input, .sl-thr-search input) {
+  background-color: var(--sl-glass-control-base) !important;
+  background-image: var(--sl-glass-control-fill) !important;
+  border-color: var(--sl-glass-control-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.40) !important;
+  color: var(--c-ink) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+    .cnum .input, .todo-input-row input, .sl-search,
+    .sl-composer .input, .sl-thr-search input) {
+    background-color: transparent !important;
+  }
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+  .sl-thr-search input):hover:not(:disabled) {
+  background-image: var(--sl-glass-control-hover) !important;
+  border-color: var(--sl-glass-control-hover-border) !important;
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+  .sl-thr-search input):focus-visible {
+  outline: 2px solid var(--sl-glass-focus-ring) !important;
+  outline-offset: 2px !important;
+  border-color: var(--sl-glass-control-hover-border) !important;
+  box-shadow: 0 0 0 4px var(--sl-glass-focus-halo), inset 0 1px 0 rgba(255,255,255,.38) !important;
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+  .sl-thr-search input):disabled { opacity: .56; cursor: not-allowed; }
+
+/* Secondary actions and quiet utility controls have a reflective edge; primary
+   and destructive actions keep their high-contrast, purpose-specific styling. */
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn,
+  .v2-avatar-btn:not(.is-active), .close-btn, .sl-ib, .sl-tab:not(.on),
+  .pf-emoji, .sn-tab:not(.on), .ccal-nav) {
+  background-color: var(--sl-glass-control-base) !important;
+  background-image: var(--sl-glass-control-fill) !important;
+  border-color: var(--sl-glass-control-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.08) !important;
+}
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn,
+  .v2-avatar-btn:not(.is-active), .close-btn, .sl-ib, .sl-tab:not(.on),
+  .pf-emoji, .sn-tab:not(.on), .ccal-nav):hover:not(:disabled) {
+  background-image: var(--sl-glass-control-hover) !important;
+  border-color: var(--sl-glass-control-hover-border) !important;
+}
+:is(.btn.secondary.is-active, .btn.seg-btn.is-active, .btn.preset.is-active,
+  .sl-tab.on, .sn-tab.on, .cselect-opt.is-selected) {
+  background-color: var(--sl-glass-control-base) !important;
+  background-image: var(--sl-glass-selected-fill) !important;
+  border-color: var(--sl-glass-selected-border) !important;
+  color: var(--ios-blue) !important;
+  box-shadow: var(--liquid-selected-shadow), inset 0 1px 0 rgba(255,255,255,.48) !important;
+}
+[data-theme="dark"] :is(.btn.secondary.is-active, .btn.seg-btn.is-active,
+  .btn.preset.is-active, .sl-tab.on, .sn-tab.on, .cselect-opt.is-selected) {
+  color: #dce7ff !important;
+}
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .v2-avatar-btn,
+  .close-btn, .sl-ib, .sl-tab, .sn-tab, .ccal-nav):focus-visible {
+  outline: 2px solid var(--sl-glass-focus-ring) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px var(--sl-glass-focus-halo), inset 0 1px 0 rgba(255,255,255,.38) !important;
+}
+
+/* Activity, Notes, chat, and inbox lists use a soft inner sheen without another
+   backdrop filter. Sent-message and privacy states retain their original colors. */
+#chapterList :is(.sl-feed-group > summary, .sl-convo, .sl-now-pill,
+  .sl-feed-ic, .sl-feed-count, .sl-feed-t, .sl-rx button, .sn-chip) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+#chapterList .sl-feed-group > summary:hover,
+#chapterList .sl-convo:hover,
+#chapterList .sl-now-pill:hover { background: var(--sl-glass-row-hover) !important; }
+#chapterList .sl-convo.on,
+#chapterList .sl-now-pill.is-open { color: var(--c-ink) !important; }
+#chapterList .sl-msgr :is(.sl-rail, .sl-thr, .sl-ctx, .sl-convos, .sl-thread-msgs) {
+  background: transparent !important;
+}
+#chapterList .sl-bub {
+  background-color: var(--sl-glass-control-base) !important;
+  background-image: var(--sl-glass-control-fill) !important;
+  border-color: var(--tg-row-line) !important;
+}
+#chapterList .sl-search:focus-within {
+  outline: 2px solid var(--sl-glass-focus-ring) !important;
+  outline-offset: 2px !important;
+  border-color: var(--sl-glass-control-hover-border) !important;
+  box-shadow: 0 0 0 4px var(--sl-glass-focus-halo), inset 0 1px 0 rgba(255,255,255,.38) !important;
+}
+#chapterList .sl-quote { background: var(--sl-glass-row-fill) !important; }
+
+/* Focus indicators and motion preferences are preserved across the full app. */
+:focus-visible { outline-color: var(--sl-glass-focus-ring); }
+@media (prefers-reduced-motion: reduce) {
+  #sidebar .v2-nav-item, #sidebar .v2-community-trigger,
+  #chapterList :is(.card, .subject-card, .chapter-row, .v2-subject,
+    .v2-quick-card, .todo-item, .checkbox-item, .sl-feed-group > summary,
+    .sl-now-pill, .sl-convo),
+  :is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn,
+    .v2-avatar-btn, .close-btn, .sl-ib, .sl-tab, .sn-tab) {
+    transition: none !important;
+    animation: none !important;
+  }
+  #chapterList :is(.subject-card, .chapter-row, .v2-subject,
+    .v2-quick-card):hover { transform: none !important; }
+}
+
+/* If a browser cannot composite backdrop filters, use calm opaque glass tints
+   rather than turning the surfaces into unreadable transparent overlays. */
+@supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
+  #chapterList :is(.card, .subject-card, .todo-column, .chapter-row,
+    .welcome-message, .v2-stat, .overview-card, .focus-card, .exam-card,
+    .insights-card, .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+    .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+    .sl-dm-card, .sl-msgr, .notes-head, .note-card),
+  .content-area > .l5c-hero { background-color: var(--sl-glass-panel-base) !important; }
+  :is(#settingsModal, #inboxModal, #regModal, #profileModal, #noteModal,
+    #snUploadModal, #notes-modal, #appDlgModal) .modal-content {
+    background-color: var(--sl-glass-modal-base) !important;
+  }
+  .v2-topbar { background-color: var(--sl-glass-modal-base) !important; }
+  #sidebar.v2-navigation-dock { background-color: var(--sl-glass-modal-base) !important; }
+}
