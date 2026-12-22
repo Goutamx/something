@@ -61,17 +61,12 @@
   margin: 0 !important;
   padding: 9px 12px !important;
   overflow: visible !important;
-  border: 1px solid rgba(255,255,255,.76) !important;
+  border: 1px solid var(--liquid-rim) !important;
   border-radius: 26px !important;
-  background: color-mix(in srgb, var(--ios-card) 76%, transparent) !important;
-  box-shadow: 0 20px 48px rgba(25,28,38,.2), inset 0 1px 0 rgba(255,255,255,.78) !important;
-  backdrop-filter: saturate(185%) blur(30px);
-  -webkit-backdrop-filter: saturate(185%) blur(30px);
-}
-[data-theme="dark"] #sidebar.v2-navigation-dock {
-  border-color: rgba(205,211,235,.2) !important;
-  background: color-mix(in srgb, #20232d 78%, transparent) !important;
-  box-shadow: 0 22px 52px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.11) !important;
+  background: var(--liquid-dock-fill) !important;
+  box-shadow: var(--liquid-dock-shadow), var(--liquid-edge) !important;
+  backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+  -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
 }
 #sidebar.v2-navigation-dock #v2Engine { display: none !important; }
 #sidebar .v2-nav {
@@ -142,27 +137,35 @@
 }
 #sidebar .v2-nav-item:hover:not(.is-active),
 #sidebar .v2-community-trigger:hover:not(.is-active) {
-  border-color: color-mix(in srgb, var(--ios-line) 70%, transparent) !important;
-  background: color-mix(in srgb, var(--ios-card) 76%, transparent) !important;
+  border-color: color-mix(in srgb, var(--liquid-rim) 72%, transparent) !important;
+  background: var(--liquid-hover-fill) !important;
+  box-shadow: var(--liquid-hover-shadow) !important;
+  transform: translateY(-1px);
 }
 #sidebar .v2-nav-item.is-active,
 #sidebar .v2-community-trigger.is-active {
-  border-color: color-mix(in srgb, var(--ios-blue) 20%, var(--ios-line)) !important;
-  background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-card)) !important;
+  border-color: var(--liquid-selected-rim) !important;
+  background: var(--liquid-selected-fill) !important;
   color: var(--ios-blue) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.48) !important;
+  box-shadow: var(--liquid-selected-shadow), var(--liquid-edge) !important;
 }
 #sidebar .v2-nav-item.is-active .v2-i,
 #sidebar .v2-community-trigger.is-active .v2-i { color: var(--ios-blue) !important; }
 [data-theme="dark"] #sidebar .v2-nav-item.is-active,
 [data-theme="dark"] #sidebar .v2-community-trigger.is-active {
-  border-color: rgba(190,207,248,.24) !important;
-  background: rgba(155,179,228,.13) !important;
   color: #dce7ff !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
 }
 [data-theme="dark"] #sidebar .v2-nav-item.is-active .v2-i,
 [data-theme="dark"] #sidebar .v2-community-trigger.is-active .v2-i { color: #dce7ff !important; }
+#sidebar .v2-nav-item:active:not(.is-active),
+#sidebar .v2-community-trigger:active:not(.is-active),
+#sidebar .v2-nav-item.is-active:active,
+#sidebar .v2-community-trigger.is-active:active {
+  border-color: var(--liquid-selected-rim) !important;
+  background: var(--liquid-pressed-fill) !important;
+  box-shadow: var(--liquid-pressed-shadow) !important;
+  transform: scale(.985);
+}
 #sidebar .v2-nav-item:focus-visible,
 #sidebar .v2-community-trigger:focus-visible {
   outline: 2px solid var(--ios-blue) !important;
@@ -317,17 +320,12 @@
     margin: 0 !important;
     padding: 5px 6px !important;
     overflow: visible !important;
-    border: 1px solid color-mix(in srgb, var(--ios-line) 86%, transparent) !important;
+    border: 1px solid var(--liquid-rim) !important;
     border-radius: 22px !important;
-    background: color-mix(in srgb, var(--ios-card) 78%, transparent) !important;
-    box-shadow: 0 13px 34px rgba(23,27,39,.2), inset 0 1px 0 rgba(255,255,255,.68) !important;
-    backdrop-filter: saturate(185%) blur(26px);
-    -webkit-backdrop-filter: saturate(185%) blur(26px);
-  }
-  [data-theme="dark"] #sidebar.v2-navigation-dock {
-    border-color: rgba(205,211,235,.19) !important;
-    background: color-mix(in srgb, #20232d 82%, transparent) !important;
-    box-shadow: 0 14px 38px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.1) !important;
+    background: var(--liquid-dock-fill) !important;
+    box-shadow: var(--liquid-dock-shadow), var(--liquid-edge) !important;
+    backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
+    -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur)) !important;
   }
   #sidebar .v2-nav {
     position: relative !important;
@@ -382,9 +380,11 @@
   #sidebar .v2-community-trigger { width: 100% !important; }
   #sidebar .v2-community-chevron { display: none !important; }
   #sidebar .v2-nav-item.is-active,
-  #sidebar .v2-community-trigger.is-active { background: transparent !important; box-shadow: none !important; }
-  [data-theme="dark"] #sidebar .v2-nav-item.is-active,
-  [data-theme="dark"] #sidebar .v2-community-trigger.is-active { background: rgba(155,179,228,.1) !important; }
+  #sidebar .v2-community-trigger.is-active {
+    border-color: var(--liquid-selected-rim) !important;
+    background: var(--liquid-selected-fill) !important;
+    box-shadow: var(--liquid-selected-shadow), var(--liquid-edge) !important;
+  }
   #sidebar .v2-community-menu:not([hidden]) {
     right: 0;
     bottom: calc(100% + 11px);
