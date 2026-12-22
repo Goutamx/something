@@ -250,7 +250,11 @@
    above it. Profile, theme, notifications, and settings remain in the top bar. */
 @media (max-width: 700px) {
   html, body { height: 100%; height: 100dvh; }
-  body { height: 100dvh !important; overflow: hidden !important; }
+  body {
+    --sl-mobile-dock-reserve: calc(88px + max(8px, env(safe-area-inset-bottom)));
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
   .v2-topbar {
     position: relative;
     z-index: 45;
@@ -404,8 +408,24 @@
   }
   #v2CommunityMenu .v2-nav-item .v2-i { width: 18px !important; height: 18px !important; flex-basis: 18px; }
 
-  #main { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; overflow-y: auto !important; }
-  .content-area { height: auto !important; overflow: visible !important; overscroll-behavior: auto !important; padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important; }
+  /* Keep the scrollport above the fixed dock so cards never pass beneath it;
+     leave a short clear strip for the dock shadow and its safe-area inset. */
+  #main {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: calc(100vh - 58px - var(--sl-mobile-dock-reserve)) !important;
+    height: calc(100dvh - 58px - var(--sl-mobile-dock-reserve)) !important;
+    max-height: calc(100vh - 58px - var(--sl-mobile-dock-reserve)) !important;
+    max-height: calc(100dvh - 58px - var(--sl-mobile-dock-reserve)) !important;
+    overflow-y: auto !important;
+    scroll-padding-bottom: 24px;
+  }
+  .content-area {
+    height: auto !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    padding-bottom: 24px !important;
+  }
 }
 
 @media (max-width: 360px) {
@@ -479,6 +499,33 @@
   }
   #sidebar .v2-brand-actions { gap: 5px; }
   #sidebar .v2-side-footer { display: flex; }
+}
+
+/* Give fixed bottom docks their own viewport band at tablet/desktop too;
+   content can scroll through #main without passing underneath the dock. */
+@media (min-width: 701px) and (max-width: 1179px) {
+  #main {
+    height: calc(100vh - 70px - 110px) !important;
+    height: calc(100dvh - 70px - 110px) !important;
+    max-height: calc(100vh - 70px - 110px) !important;
+    max-height: calc(100dvh - 70px - 110px) !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    scroll-padding-bottom: 24px;
+  }
+  .content-area { padding-bottom: 24px !important; }
+}
+@media (min-width: 1180px) {
+  #main {
+    height: calc(100vh - 122px) !important;
+    height: calc(100dvh - 122px) !important;
+    max-height: calc(100vh - 122px) !important;
+    max-height: calc(100dvh - 122px) !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    scroll-padding-bottom: 24px;
+  }
+  .content-area { padding-bottom: 24px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

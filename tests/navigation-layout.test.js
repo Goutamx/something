@@ -220,6 +220,12 @@ assert.match(css, /\.v2-community-control\s*\{[^}]*display: flex;/,
 assert.match(css, /#sidebar\.v2-navigation-dock\s*\{[^}]*bottom: 22px !important;/,
     'desktop dock stays pinned to the bottom');
 assert.match(css, /@media \(max-width: 700px\)/, 'phone dock layout is defined');
+assert.match(css, /--sl-mobile-dock-reserve: calc\(88px \+ max\(8px, env\(safe-area-inset-bottom\)\)\)/,
+    'phone layout reserves the safe-area and fixed dock beneath the scrollport');
+assert.match(css, /@media \(min-width: 701px\) and \(max-width: 1179px\)/,
+    'tablet layout reserves a separate dock band');
+assert.match(css, /height: calc\(100dvh - 122px\) !important;/,
+    'wide desktop scrollport ends above the floating dock');
 assert.match(css, /@media \(min-width: 1180px\)/, 'wide combined-dock layout is defined');
 assert.match(css, /#v2TopBar\[hidden\]\s*\{\s*display: none !important;/,
     'the separate top bar is hidden after its controls move into the dock');

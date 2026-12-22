@@ -77,7 +77,7 @@ async function runActivate() {
     handlers.activate({ waitUntil(promise) { completion = promise; } });
     await completion;
     assert.equal(claimed, true);
-    assert.deepEqual(Array.from(store.keys()), ['studyleague-v62']);
+    assert.deepEqual(Array.from(store.keys()), ['studyleague-v63']);
 }
 async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     let result;
@@ -91,7 +91,7 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
 
 (async function main() {
     await runInstall();
-    const shellAssets = store.get('studyleague-v62');
+    const shellAssets = store.get('studyleague-v63');
     assert.ok(shellAssets.has('./ios.css'), 'offline shell must precache the mobile UI stylesheet');
     assert.ok(shellAssets.has('./desktop-glass.css'), 'offline shell must precache the desktop UI stylesheet');
     assert.ok(shellAssets.has('./navigation.css'), 'offline shell must precache the responsive navigation stylesheet');
@@ -120,7 +120,7 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     const navigation = await fetchFromWorker({ url: 'https://study.test/', mode: 'navigate' });
     assert.equal((await navigation).label, 'fresh-page');
     await Promise.all(pendingWrites);
-    const appCache = store.get('studyleague-v62');
+    const appCache = store.get('studyleague-v63');
     assert.equal(appCache.get('./index.html').label, 'fresh-page', 'successful navigation refreshes the app shell');
 
     fetchImpl = () => Promise.reject(new Error('offline'));
