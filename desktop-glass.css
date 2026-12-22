@@ -39,6 +39,67 @@
   --glass-item:
     radial-gradient(ellipse 140% 100% at 20% 0%, rgba(255,255,255,.36), transparent 60%),
     linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,252,246,.12));
+
+  /* Shared tokens for the floating navigation and modal surfaces. The fills
+     stay translucent; backdrop blur softens detail rather than hiding it. */
+  --liquid-blur: 24px;
+  --liquid-saturation: 145%;
+  --liquid-backdrop-blur: 5px;
+  --liquid-dock-fill:
+    radial-gradient(ellipse 130% 100% at 16% -28%, rgba(255,255,255,.48), transparent 60%),
+    linear-gradient(145deg, rgba(250,251,253,.38), rgba(237,240,246,.23) 56%, rgba(247,248,251,.32));
+  --liquid-modal-fill:
+    radial-gradient(ellipse 140% 82% at 14% -18%, rgba(255,255,255,.48), transparent 62%),
+    linear-gradient(145deg, rgba(250,251,253,.68), rgba(236,240,247,.52) 56%, rgba(246,248,251,.62));
+  --liquid-rim: rgba(255,255,255,.42);
+  --liquid-edge:
+    inset 0 1px 0 rgba(255,255,255,.66),
+    inset 0 -1px 0 rgba(255,255,255,.15),
+    inset 1px 0 0 rgba(255,255,255,.14),
+    inset -1px 0 0 rgba(255,255,255,.08);
+  --liquid-dock-shadow: 0 22px 56px rgba(30,34,44,.15), 0 4px 14px rgba(30,34,44,.06);
+  --liquid-modal-shadow: 0 32px 84px rgba(20,24,34,.22), 0 7px 22px rgba(20,24,34,.09);
+  --liquid-hover-fill:
+    radial-gradient(ellipse 140% 100% at 24% 0%, rgba(255,255,255,.40), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.25), rgba(233,238,246,.11));
+  --liquid-selected-fill:
+    radial-gradient(ellipse 140% 100% at 22% 0%, rgba(255,255,255,.54), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.39), rgba(223,231,244,.18));
+  --liquid-pressed-fill: linear-gradient(145deg, rgba(225,232,241,.30), rgba(255,255,255,.12));
+  --liquid-hover-shadow: inset 0 1px 0 rgba(255,255,255,.50), inset 0 -1px 0 rgba(255,255,255,.10), 0 3px 10px rgba(38,43,54,.07);
+  --liquid-selected-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(255,255,255,.18), 0 5px 16px rgba(36,49,71,.12);
+  --liquid-pressed-shadow: inset 0 2px 5px rgba(28,34,46,.16), inset 0 1px 0 rgba(255,255,255,.30);
+  --liquid-selected-rim: rgba(255,255,255,.58);
+  --liquid-backdrop: rgba(24,28,38,.20);
+}
+[data-theme="dark"] {
+  --liquid-dock-fill:
+    radial-gradient(ellipse 130% 100% at 16% -28%, rgba(191,207,239,.14), transparent 60%),
+    linear-gradient(145deg, rgba(43,49,63,.48), rgba(19,23,32,.35) 56%, rgba(34,39,51,.43));
+  --liquid-modal-fill:
+    radial-gradient(ellipse 140% 82% at 14% -18%, rgba(200,214,242,.15), transparent 62%),
+    linear-gradient(145deg, rgba(47,53,68,.68), rgba(24,28,38,.52) 56%, rgba(37,42,54,.62));
+  --liquid-rim: rgba(214,224,244,.18);
+  --liquid-edge:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(255,255,255,.045),
+    inset 1px 0 0 rgba(255,255,255,.06),
+    inset -1px 0 0 rgba(255,255,255,.035);
+  --liquid-dock-shadow: 0 26px 66px rgba(0,0,0,.34), 0 4px 16px rgba(0,0,0,.16);
+  --liquid-modal-shadow: 0 34px 88px rgba(0,0,0,.36), 0 8px 24px rgba(0,0,0,.18);
+  --liquid-hover-fill:
+    radial-gradient(ellipse 140% 100% at 24% 0%, rgba(220,230,250,.13), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  --liquid-selected-fill:
+    radial-gradient(ellipse 140% 100% at 22% 0%, rgba(220,230,250,.20), transparent 64%),
+    linear-gradient(145deg, rgba(255,255,255,.13), rgba(195,210,240,.055));
+  --liquid-pressed-fill: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.035));
+  --liquid-hover-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.035), 0 3px 10px rgba(0,0,0,.15);
+  --liquid-selected-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.055), 0 5px 16px rgba(0,0,0,.22);
+  --liquid-pressed-shadow: inset 0 2px 5px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.12);
+  --liquid-selected-rim: rgba(205,219,247,.26);
+  --liquid-dark-check: #7c92ba;
+  --liquid-backdrop: rgba(3,5,9,.28);
 }
 
 @media (min-width: 701px) {
@@ -70,16 +131,12 @@
     margin: 16px auto 0;
     padding: 0 22px !important;
     gap: 18px;
-    border: 1px solid rgba(255,255,255,.76) !important;
+    border: 1px solid var(--liquid-rim) !important;
     border-radius: 27px !important;
-    background: linear-gradient(120deg, rgba(255,255,255,.67), rgba(255,255,255,.36)) !important;
-    box-shadow: 0 18px 48px rgba(48,45,39,.14), 0 3px 9px rgba(48,45,39,.06), inset 0 1px 0 rgba(255,255,255,.9) !important;
-    backdrop-filter: saturate(190%) blur(34px); -webkit-backdrop-filter: saturate(190%) blur(34px);
-  }
-  [data-theme="dark"] #sidebar {
-    border-color: rgba(255,255,255,.17) !important;
-    background: linear-gradient(120deg, rgba(50,51,61,.76), rgba(32,33,41,.62)) !important;
-    box-shadow: 0 18px 48px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.12) !important;
+    background: var(--liquid-dock-fill) !important;
+    box-shadow: var(--liquid-dock-shadow), var(--liquid-edge) !important;
+    backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+    -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
   }
   .v2-brand { padding-right: 18px !important; border-right: 1px solid var(--ios-line); }
   .v2-brand-logo { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
@@ -166,16 +223,39 @@
     border-color: var(--glass-border-dark) !important;
     box-shadow: var(--glass-shadow-dark), var(--glass-edge-dark) !important;
   }
-  .modal-content {
-    background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(246,246,249,.58)) !important;
-    border: 1px solid rgba(255,255,255,.88) !important;
-    box-shadow: 0 28px 88px rgba(25,28,39,.28), inset 0 1px 0 rgba(255,255,255,.95) !important;
-    backdrop-filter: saturate(200%) blur(36px); -webkit-backdrop-filter: saturate(200%) blur(36px);
-  }
-  [data-theme="dark"] .modal-content {
-    background: linear-gradient(145deg, rgba(48,49,59,.94), rgba(28,29,36,.9)) !important;
-    border-color: rgba(255,255,255,.18) !important;
-  }
+}
+
+/* The Settings surface itself is translucent; its separate page veil is
+   lighter and less blurry so backdrop colour remains visible through it. */
+#settingsModal {
+  background: var(--liquid-backdrop);
+  backdrop-filter: blur(var(--liquid-backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--liquid-backdrop-blur));
+}
+#settingsModal .modal-content {
+  background: var(--liquid-modal-fill) !important;
+  border: 1px solid var(--liquid-rim) !important;
+  box-shadow: var(--liquid-modal-shadow), var(--liquid-edge) !important;
+  backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+  -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+}
+[data-theme="dark"] #settingsModal .seg-btn.is-active {
+  background: linear-gradient(165deg, #3c4150, #1a1c24) !important;
+  color: #f5f6fb !important;
+  border-color: rgba(255,255,255,.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,0,0,.25) !important;
+}
+[data-theme="dark"] #settingsModal input[type="checkbox"],
+[data-theme="dark"] #settingsModal input[type="radio"] {
+  accent-color: var(--liquid-dark-check);
+}
+[data-theme="dark"] #settingsModal input[type="checkbox"]:not(.cui-native):checked {
+  background-color: var(--liquid-dark-check) !important;
+  border-color: var(--liquid-dark-check) !important;
+}
+[data-theme="dark"] #settingsModal input[type="radio"]:checked {
+  border-color: var(--liquid-dark-check) !important;
+  background: radial-gradient(circle, var(--liquid-dark-check) 0 4.5px, transparent 5.5px) !important;
 }
 
 /* Floating bottom glass dock + richer glass across the complete desktop UI. */
@@ -192,32 +272,13 @@
     margin: 0 !important;
     padding: 0 24px !important;
     border-radius: 30px !important;
-    /* Liquid dock body: clear translucent fill + curved edge light + dual shadow. */
-    background:
-      radial-gradient(ellipse 120% 100% at 14% 0%, rgba(255,255,255,.48), transparent 55%),
-      linear-gradient(145deg, rgba(255,255,255,.44) 0%, rgba(248,246,240,.24) 55%, rgba(255,253,248,.36) 100%) !important;
-    border: 1px solid rgba(255,255,255,.88) !important;
-    box-shadow:
-      0 28px 64px rgba(29,31,43,.26),
-      0 6px 18px rgba(29,31,43,.1),
-      inset 0 1px 0 rgba(255,255,255,1),
-      inset 0 -1px 0 rgba(255,255,255,.36),
-      inset 1px 0 0 rgba(255,255,255,.2),
-      inset -1px 0 0 rgba(255,255,255,.14) !important;
-    backdrop-filter: saturate(200%) blur(38px); -webkit-backdrop-filter: saturate(200%) blur(38px);
-  }
-  [data-theme="dark"] #sidebar {
-    background:
-      radial-gradient(ellipse 120% 100% at 14% 0%, rgba(255,255,255,.12), transparent 55%),
-      linear-gradient(145deg, rgba(72,76,98,.72) 0%, rgba(32,34,48,.6) 55%, rgba(54,56,76,.66) 100%) !important;
-    border-color: rgba(255,255,255,.26) !important;
-    box-shadow:
-      0 28px 64px rgba(0,0,0,.5),
-      0 6px 18px rgba(0,0,0,.22),
-      inset 0 1px 0 rgba(255,255,255,.26),
-      inset 0 -1px 0 rgba(255,255,255,.08),
-      inset 1px 0 0 rgba(255,255,255,.1),
-      inset -1px 0 0 rgba(255,255,255,.07) !important;
+    /* Use the shared translucent shell material; navigation.css applies the
+       same tokens to its more-specific dock selector. */
+    background: var(--liquid-dock-fill) !important;
+    border: 1px solid var(--liquid-rim) !important;
+    box-shadow: var(--liquid-dock-shadow), var(--liquid-edge) !important;
+    backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
+    -webkit-backdrop-filter: saturate(var(--liquid-saturation)) blur(var(--liquid-blur));
   }
   .v2-brand { border-right-color: rgba(255,255,255,.34) !important; }
   [data-theme="dark"] .v2-brand { border-right-color: rgba(255,255,255,.16) !important; }
@@ -239,93 +300,6 @@
       box-shadow .18s ease,
       transform .18s ease,
       color .18s ease !important;
-  }
-  /* Hover: same liquid-glass family as the selection pill, quieter —
-     not a flat milky fill. Soft specular + edge rail, tiny lift. */
-  .v2-nav-item:hover:not(.is-active) {
-    /* Light dock is near-white: denser glass + soft contact shadow so hover
-       reads without leaving the material family. */
-    background:
-      radial-gradient(ellipse 140% 100% at 20% 0%, rgba(255,255,255,.72), transparent 60%),
-      linear-gradient(145deg, rgba(255,255,255,.58), rgba(246,244,238,.34)) !important;
-    border-color: rgba(255,255,255,.95) !important;
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,1),
-      inset 0 -1px 0 rgba(255,255,255,.45),
-      inset 1px 0 0 rgba(255,255,255,.35),
-      inset -1px 0 0 rgba(255,255,255,.25),
-      0 6px 16px rgba(49,47,41,.12),
-      0 1px 3px rgba(49,47,41,.08) !important;
-    transform: translateY(-1px);
-  }
-  [data-theme="dark"] .v2-nav-item:hover:not(.is-active) {
-    background: var(--glass-item-dark) !important;
-    border-color: rgba(255,255,255,.16) !important;
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.2),
-      inset 0 -1px 0 rgba(255,255,255,.06),
-      0 4px 12px rgba(0,0,0,.16) !important;
-  }
-  /* Pressed: settle into the surface — slightly deeper, no bounce. */
-  .v2-nav-item:active:not(.is-active) {
-    transform: translateY(0);
-    box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.12) !important;
-  }
-  [data-theme="dark"] .v2-nav-item:active:not(.is-active) {
-    background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02)) !important;
-    box-shadow: inset 0 2px 5px rgba(0,0,0,.35) !important;
-  }
-  /* Selection pill drifts between tabs (JS sets --nav-ind-x / --nav-ind-w).
-     Material matches --glass-item family but brighter/more defined so the
-     selected state is unmistakable without becoming a different substance. */
-  .v2-nav-indicator {
-    position: absolute;
-    left: 0; top: 50%;
-    height: 56px; width: 0;
-    border-radius: 19px;
-    transform: translateY(-50%) translateX(var(--nav-ind-x, 0px));
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0;
-    background:
-      radial-gradient(ellipse 140% 100% at 18% 0%, rgba(255,255,255,.5), transparent 58%),
-      linear-gradient(145deg, rgba(255,255,255,.52), rgba(255,252,246,.22));
-    border: 1px solid rgba(255,255,255,.78);
-    box-shadow:
-      0 6px 18px rgba(34,50,84,.14),
-      inset 0 1px 0 rgba(255,255,255,.95),
-      inset 0 -1px 0 rgba(255,255,255,.28),
-      inset 1px 0 0 rgba(255,255,255,.16),
-      inset -1px 0 0 rgba(255,255,255,.12);
-    backdrop-filter: saturate(190%) blur(16px);
-    -webkit-backdrop-filter: saturate(190%) blur(16px);
-    transition:
-      transform .28s cubic-bezier(.22,.61,.36,1),
-      width .28s cubic-bezier(.22,.61,.36,1),
-      opacity .16s ease;
-  }
-  .v2-nav-indicator.is-on { opacity: 1; width: var(--nav-ind-w, 0px); }
-  [data-theme="dark"] .v2-nav-indicator {
-    background:
-      radial-gradient(ellipse 140% 100% at 18% 0%, rgba(255,255,255,.16), transparent 58%),
-      linear-gradient(145deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
-    border-color: rgba(255,255,255,.28);
-    box-shadow:
-      0 6px 18px rgba(0,0,0,.2),
-      inset 0 1px 0 rgba(255,255,255,.28),
-      inset 0 -1px 0 rgba(255,255,255,.08),
-      inset 1px 0 0 rgba(255,255,255,.1),
-      inset -1px 0 0 rgba(255,255,255,.07);
-  }
-  /* Active item is the label only — the drifting pill supplies the material.
-     Hover/press must not stack a second fill on top of the pill. */
-  .v2-nav-item.is-active,
-  .v2-nav-item.is-active:hover,
-  .v2-nav-item.is-active:active {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    transform: none !important;
   }
   .v2-top-right { margin-left: 0; }
   /* Clear the one-row floating dock and its bottom inset so the final content
@@ -554,5 +528,4 @@
    .01ms reset in ios.css — neutralize it here so hover lifts don't animate. */
 @media (prefers-reduced-motion: reduce) {
   .v2-nav-item { transition: none !important; }
-  .v2-nav-indicator { transition: none !important; }
 }
