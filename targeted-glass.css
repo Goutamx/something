@@ -1,7 +1,7 @@
 /*
- * Focused liquid-glass refinement for three existing surfaces only:
- * standings members, Settings, and first-run stream/subject selection.
- * Navigation/dock styling stays in navigation.css and is intentionally untouched.
+ * Focused glass details for the existing leaderboard, Settings, and first-run
+ * stream/subject surfaces. The shared material and navigation refinements are
+ * layered afterward by sitewide-glass.css.
  */
 :root {
   --tg-panel-fill: linear-gradient(145deg, rgba(242,241,238,.70), rgba(235,233,227,.56) 56%, rgba(232,230,224,.50));
