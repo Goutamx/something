@@ -480,11 +480,10 @@
   #sidebar.v2-navigation-dock { background-color: var(--sl-glass-modal-base) !important; }
 }
 
-/* When WebGL is available, let the vendored shader draw the floating dock's
-   refraction and rim. Keep the top bar on the simpler CSS glass layer because
-   it sits over the page wash rather than over scrolling content. The main
-   background is made explicit only while the shader samples it, preserving the
-   same visible page color and the ordinary CSS fallback elsewhere. */
+/* Let the vendored shader render the floating dock and major content panels;
+   the top bar keeps its lighter CSS-only glass over the page wash. The main
+   background is explicit for the body-root scene; nested panel roots use a
+   hidden scene canvas without changing layout or the CSS fallback. */
 html.sl-liquidglass-preparing #main,
 html.sl-liquidglass-active #main {
   background: var(--c-page) !important;
@@ -492,6 +491,14 @@ html.sl-liquidglass-active #main {
 html.sl-liquidglass-preparing #sidebar.v2-navigation-dock,
 html.sl-liquidglass-active #sidebar.v2-navigation-dock {
   background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.sl-liquidglass-preparing-surface,
+html.sl-liquidglass-active .sl-liquidglass-surface {
+  background-color: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;

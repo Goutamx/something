@@ -1,5 +1,5 @@
-// StudyLeague service worker - build 8.43 (offline app shell)
-const CACHE = 'studyleague-v62';
+// StudyLeague service worker - build 8.44 (offline app shell)
+const CACHE = 'studyleague-v63';
 const ASSETS = ['./', './index.html', './ios.css', './desktop-glass.css', './navigation.css', './targeted-glass.css', './sitewide-glass.css', './liquidglass-init.js', './vendor/ybouane-liquidglass-1.0.3.js', './vendor/LIQUIDGLASS-LICENSE.txt', './vendor/THIRD-PARTY-NOTICES.txt', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './studyleague-logo.png'];
 
 self.addEventListener('install', (e) => {
