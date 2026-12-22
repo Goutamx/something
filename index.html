@@ -4412,6 +4412,7 @@ tr.sl-ghost{ display:none !important; }
     <link rel="stylesheet" href="ios.css">
     <link rel="stylesheet" href="desktop-glass.css">
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="targeted-glass.css">
 </head>
 <body>
 
@@ -8684,7 +8685,8 @@ var LEAGUE_FIREBASE_CONFIG = {
             var sharesProgress = m.shareProgress === true;
             var canShowFocus = sharesProgress && m.showFocusOnLeaderboard === true && m.focusHidden !== true;
             var rank = sharesProgress ? String(++sharedRank) : '—';
-            var uidAttr = ' data-profile-uid="' + escapeHtml(m.uid || '') + '"';
+            var profileName = String(m.displayName || 'Student');
+            var uidAttr = ' data-profile-uid="' + escapeHtml(m.uid || '') + '" data-profile-keyboard="1" role="button" tabindex="0" aria-label="Open profile for ' + escapeHtml(profileName) + '"';
             var avatar = '<span class="league-avatar" style="background:' + escapeHtml(window.slMonoBg(window.slAvatarColor({}, m.uid))) + ';font-size:19px"' + uidAttr + '>' + escapeHtml(m.emoji || '📚') + '</span>';
             var pres = slPresState(m);
             var dot = pres ? '<i class="sl-pres-dot is-' + pres.kind + '" title="' + escapeHtml(pres.label) +
@@ -8698,7 +8700,7 @@ var LEAGUE_FIREBASE_CONFIG = {
             var updated = m.updatedAt ? relTime(m.updatedAt) : 'Recently joined';
             return '<tr class="' + (mine ? 'me' : '') + '">' +
                 '<td class="league-rank">' + rank + '</td>' +
-                '<td><span class="league-player"><span class="sl-av-wrap">' + avatar + dot + '</span><span><span class="league-name" data-profile-uid="' + escapeHtml(m.uid || '') + '">' + escapeHtml(m.displayName || 'Student') + '</span>' + (mine ? '<span class="league-you">YOU</span>' : '') + '</span></span></td>' +
+                '<td><span class="league-player"><span class="sl-av-wrap">' + avatar + dot + '</span><span class="league-player-name"><span class="league-name"' + uidAttr + '>' + escapeHtml(profileName) + '</span>' + (mine ? '<span class="league-you">YOU</span>' : '') + '</span></span></td>' +
                 '<td>' + xp + '</td><td>' + progress + '</td><td>' + focus + '</td>' +
                 '<td class="league-updated">' + escapeHtml(updated) + '<div style="margin-top:7px;">' + nudge + '</div></td></tr>';
         }).join('');
@@ -11184,6 +11186,14 @@ var LEAGUE_FIREBASE_CONFIG = {
         e.stopPropagation();
         e.preventDefault();
         openProfile(uid);
+    }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var target = e.target;
+        var profileControl = target && target.closest ? target.closest('[data-profile-keyboard="1"]') : null;
+        if (!profileControl) return;
+        e.preventDefault();
+        profileControl.click();
     }, true);
     function slPresenceLine(m) {
         if (!m || m.sharePresence !== true || !m.lastSeen) return '';
