@@ -2,7 +2,10 @@
 
 Build `8.47` / service-worker cache `studyleague-v66`.
 Captured 2026-12-26 in **headless Chromium 131.0.6778.0** (`puppeteer-core`), served from the
-repository root over `http://127.0.0.1:8123/`. `before/` is the same app at the branch base
+repository root over `http://127.0.0.1:8123/`. Captures were taken after the final stylesheet edit; the folder was pruned so that no image here
+predates `liquid-glass.css` at `14:54 UTC`.
+
+`before/` is the same app at the branch base
 commit `71a0342` (the previous, glossier liquid-glass layer) served on `:8124`.
 
 Every capture in `after/`, `states/`, `sheets/` and `preferences/` comes from the **final CSS in
@@ -23,7 +26,7 @@ typography are.
 | --- | --- | --- |
 | `before/` | 6 | The prior glossy material: `saturate(1.38) blur(24px)` panels, white `rgba(255,255,255,.7)` rim lines, corner radial sheen, WebGL on (`webgl:true`, 7 canvases, 3 shader surfaces). |
 | `after/` | 18 | Every major route, dark and light, on the matte system. |
-| `states/` | 14 | Hover, pressed, disabled, select popover, keyboard focus, placeholder crops, phone 390×844 dark/light, zoom 90/100/120. |
+| `states/` | 16 | Hover (dark + light), pressed, disabled (dark + light), the custom select popover, keyboard focus ring, placeholder crops, phone 390×844 dark/light, zoom 90/100/120. |
 | `sheets/` | 1 | Light Settings sheet body — the ghosting regression case. |
 | `preferences/` | 5 | `prefers-contrast: more` (dark + light), `prefers-reduced-transparency`, `prefers-reduced-motion`, `forced-colors: active`. |
 
@@ -52,6 +55,10 @@ the region, extremes = the 5th/95th percentile so antialiasing cannot fake the n
 | Card body text | 6.42:1 | 5.06:1 | pass |
 | Dock label | 7.91:1 | 5.94:1 | pass |
 | Input placeholder (worst backdrop) | 4.59:1 | 5.54:1 | pass |
+
+Placeholder numbers are the computed `::placeholder` colour measured against the darkest 5 % of
+rendered pixels inside that exact field — i.e. where the translucent field overlaps the darkest
+page content it can land on, not an idealised fill.
 
 ## Preference fallbacks (computed, dark 1440×900)
 
