@@ -1,3 +1,6 @@
 # Locally generated visual QA screenshots; keep browser captures out of source control.
 .arena/visual-qa/
 /visual-qa/
+# Browser captures stay out of source control (same convention as /visual-qa/);
+# only the measured manifest is versioned.
+visual-check/**/*.png

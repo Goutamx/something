@@ -25,6 +25,23 @@
   var sceneRefreshRunning = false;
   var sceneRefreshQueued = false;
 
+  /* The dock shader is off too. Verified in Chromium: this renderer's scene
+     is captured from #main, and the integration deliberately flattens #main to
+     a single page colour while the shader is live (sitewide-glass.css), so the
+     refraction only ever bends a flat fill — and every content panel lost the
+     page wash it needs to diffuse. CSS matte glass over the real wash reads as
+     a better material on both the dock and the panels. The whole pipeline is
+     kept here so the shader can be re-enabled after a GPU pass that samples
+     real page content; nothing else depends on it. */
+  var ENABLE_NAV_SHADER = false;
+
+  /* Page-group WebGL is off: visual verification showed converted panels
+     render as flatter shader surfaces than the shared CSS glass (which is
+     consistent across every route) and cost repeated DOM captures. The
+     dock keeps its single shader surface; every panel uses CSS glass.
+     Re-enable only after a capture pipeline that samples real content
+     (not a flat page colour) is verified on a real GPU. */
+  var ENABLE_PAGE_GROUPS = false;
   var MAX_PAGE_GLASS_ROOTS = 5;
   var MAX_GLASS_SURFACES_PER_ROOT = 14;
   var MAX_PAGE_GLASS_SURFACES = 32;
@@ -101,18 +118,21 @@
   function navConfig(el, isDock) {
     var dark = isDarkTheme();
     return {
-      blurAmount: 0.08,
-      refraction: isDock ? 0.55 : 0.42,
-      chromAberration: isDock ? 0.018 : 0.012,
-      edgeHighlight: 0.15,
-      specular: 0.12,
-      fresnel: 0.68,
-      distortion: 0.003,
+      /* Matte tuning: diffuse the backdrop instead of polishing it. Blur is
+         higher, refraction/chroma-split/specular are all pulled well below
+         the glossy defaults so the dock reads as satin, not chrome. */
+      blurAmount: 0.15,
+      refraction: isDock ? 0.3 : 0.24,
+      chromAberration: isDock ? 0.004 : 0.003,
+      edgeHighlight: 0.05,
+      specular: 0.02,
+      fresnel: 0.32,
+      distortion: 0.0015,
       cornerRadius: radiusFor(el, isDock && window.innerWidth <= 700 ? 22 : 20),
       zRadius: 11,
       opacity: 1,
-      saturation: 0.08,
-      tintStrength: dark ? 0.06 : 0.035,
+      saturation: 0.03,
+      tintStrength: dark ? 0.1 : 0.06,
       brightness: 0,
       shadowOpacity: dark ? (isDock ? 0.28 : 0.19) : (isDock ? 0.16 : 0.10),
       shadowSpread: 6,
@@ -126,18 +146,18 @@
     var dark = isDarkTheme();
     var radius = radiusFor(el, 22);
     return {
-      blurAmount: 0.07,
-      refraction: 0.34,
-      chromAberration: 0.008,
-      edgeHighlight: 0.16,
-      specular: 0.11,
-      fresnel: 0.58,
+      blurAmount: 0.14,
+      refraction: 0.24,
+      chromAberration: 0.003,
+      edgeHighlight: 0.05,
+      specular: 0.02,
+      fresnel: 0.3,
       distortion: 0.001,
       cornerRadius: radius,
       zRadius: Math.max(6, Math.round(radius * 0.42)),
       opacity: 1,
-      saturation: 0.08,
-      tintStrength: dark ? 0.06 : 0.03,
+      saturation: 0.03,
+      tintStrength: dark ? 0.1 : 0.055,
       brightness: 0,
       shadowOpacity: dark ? 0.20 : 0.10,
       shadowSpread: 5,
@@ -826,6 +846,21 @@
 
   async function start() {
     if (navInstance) return;
+    /* Accessibility first: the CSS glass material in liquid-glass.css is
+       the full fallback. Reduced transparency removes glass entirely, so
+       never spin up WebGL then. Reduced motion keeps the static dock
+       shader (it paints once and only repaints on change — no animation),
+       but page groups are skipped: their repeated DOM captures re-render
+       content behind glass, which is motion-like repainting; the CSS
+       panels stay as static glass instead. */
+    if (!ENABLE_NAV_SHADER && !ENABLE_PAGE_GROUPS) return;
+    if (window.matchMedia &&
+        window.matchMedia('(prefers-reduced-transparency: reduce)').matches) {
+      return;
+    }
+    var reducedMotion = !!(window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (document.hidden) return;
     body = document.body;
     dock = document.getElementById('sidebar');
     main = document.getElementById('main');
@@ -852,7 +887,7 @@
       html.classList.remove('sl-liquidglass-preparing');
       html.classList.add('sl-liquidglass-active');
       watchScene();
-      watchPageSurfaces();
+      if (!reducedMotion && ENABLE_PAGE_GROUPS) watchPageSurfaces();
     } catch (_error) {
       restoreSelectionStyles(body, savedSelection);
       html.classList.remove('sl-liquidglass-preparing', 'sl-liquidglass-active');

@@ -1,6 +1,6 @@
-// StudyLeague service worker - build 8.44 (offline app shell)
-const CACHE = 'studyleague-v63';
-const ASSETS = ['./', './index.html', './ios.css', './desktop-glass.css', './navigation.css', './targeted-glass.css', './sitewide-glass.css', './liquidglass-init.js', './vendor/ybouane-liquidglass-1.0.3.js', './vendor/LIQUIDGLASS-LICENSE.txt', './vendor/THIRD-PARTY-NOTICES.txt', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './studyleague-logo.png'];
+// StudyLeague service worker - build 8.46 (offline app shell)
+const CACHE = 'studyleague-v66';
+const ASSETS = ['./', './index.html', './ios.css', './desktop-glass.css', './navigation.css', './targeted-glass.css', './sitewide-glass.css', './liquid-glass.css', './liquidglass-init.js', './vendor/ybouane-liquidglass-1.0.3.js', './vendor/LIQUIDGLASS-LICENSE.txt', './vendor/THIRD-PARTY-NOTICES.txt', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './studyleague-logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
