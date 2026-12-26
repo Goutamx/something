@@ -1,0 +1,1227 @@
+/* ============================================================================
+   StudyLeague — MATTE LIQUID GLASS (final layer, loaded last)
+   ============================================================================
+   A custom web material: diffused, low-gloss translucency (satin / etched
+   glass) with visible-but-controlled transparency, gentle blur, soft edge
+   definition and a restrained lens-like quality for floating chrome.
+   This is our interpretation of a "liquid glass" family of materials — it is
+   not, and does not claim to be, Apple's native Liquid Glass implementation.
+
+   Design principles applied (research, not copied code):
+     • HIG / Materials — glass belongs to the *functional* layer (navigation,
+       controls); the content layer needs calmer, more stable materials so
+       text stays primary. Clear/high-translucency variants are reserved for
+       small floating controls; regular variants (more blur + luminance
+       correction) carry anything with text.
+     • WWDC "Meet Liquid Glass" — definition comes from bending and spreading
+       light, not from bright mirrors. Matte reads light as *diffuse*: broad,
+       low-intensity sheen instead of sharp specular streaks.
+     • NN/g Glassmorphism — the two levers are fill opacity and backdrop
+       blur; legibility must be checked against the worst backdrop, and
+       strokes/gradients (not gloss) create the sense of thickness.
+     • MDN backdrop-filter — a surface with `backdrop-filter` becomes a
+       *backdrop root*, so nested glass cannot see the page behind its
+       parent. Rows/nested controls therefore use flat matte fills and never
+       a second blur. `filter`/`opacity`/`mix-blend-mode` on ancestors is
+       avoided for the same reason.
+
+   Role hierarchy (material strength is tuned per role, never uniform):
+     chrome   dock · top bar · community menu · modal sheets — most
+              translucent, soft lens edge, faintest satin grain
+     panels   cards · rails · settings groups — stable matte body, diffused
+              rim, moderate blur
+     quiet    text-heavy / dense data (lists, tables, chat, notes bodies) —
+              soft matte backing, no independent blur
+     rows     options · chips · feed items — flat fills inside a parent
+     controls inputs · buttons · toggles · segmented — least translucent so
+              values stay legible over a moving backdrop
+
+   Fallbacks: opaque --lg-*-base under `prefers-reduced-transparency: reduce`
+   and `@supports not (backdrop-filter)`, higher-body recipe under
+   `prefers-contrast: more`, system colours under `forced-colors: active`.
+   Reduced motion removes transitions/transforms/sheen animation but keeps
+   the material — reduced motion is not reduced transparency.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Placeholder legibility is measured against the worst visible matte surface
+     (4.07:1 at 92% muted) — nudged toward text colour to clear AA 4.5:1. */
+  /* Full-strength muted (the old 92% alpha recipe measured 4.07:1 in dark and
+     4.65:1 in light); opaque keeps both sides of the AA 4.5:1 floor. Light is
+     nudged 16% toward ink because its field overlaps darker page content. */
+  --lg-placeholder: color-mix(in srgb, var(--v2-muted) 84%, #14161F);
+
+  /* ---- satin grain (shared tile; baked into the SVG alpha) ------------ */
+  /* Etched-satin texture. ONE stretched instance per surface (no repeat):
+     a repeated noise tile rasterises per-tile in Chromium, and the small mean
+     difference between tiles showed up as luminance bands under a 28px
+     backdrop blur. A single scaled instance cannot seam, and reads as broad,
+     soft diffusion — which is the matte character we want anyway. */
+  --lg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.55 0 0 0 0 0.55 0 0 0 0 0.57 0 0 0.07 0 -0.008'/%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23m)'/%3E%3C/svg%3E");
+  --lg-grain-size: 100% 100%, 100% 100%, 100% 100%;
+  --lg-grain-repeat: no-repeat, no-repeat, no-repeat;
+
+  /* ---- accent derivation (one brand colour, matte-tinted states) ----- */
+  --lg-accent: var(--v2-accent, #5e6ad2);
+  --lg-accent-ink: color-mix(in srgb, var(--lg-accent) 76%, #0d1016);
+  --lg-accent-text: color-mix(in srgb, var(--lg-accent) 74%, #0a0d13);
+  --lg-accent-solid:
+    linear-gradient(168deg, color-mix(in srgb, var(--lg-accent) 88%, #131824),
+      color-mix(in srgb, var(--lg-accent) 68%, #0d1119));
+  --lg-accent-solid-hover:
+    linear-gradient(168deg, color-mix(in srgb, var(--lg-accent) 74%, #131824),
+      color-mix(in srgb, var(--lg-accent) 56%, #0d1119));
+
+  /* ---- page field ---------------------------------------------------- */
+  --lg-page: #efece5;
+  --lg-wash:
+    radial-gradient(ellipse at 14% 2%, rgba(146, 158, 178, .17), transparent 44%),
+    radial-gradient(ellipse at 86% 96%, rgba(196, 184, 164, .19), transparent 46%),
+    linear-gradient(168deg, #f3f1ea, #eae7e0 54%, #f1ede5);
+  --lg-page-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  --lg-page-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
+
+  /* ---- chrome: floating dock, top bar, sheets ------------------------ */
+  --lg-chrome-base: #f4f1ea;
+  --lg-chrome-blur: 30px;
+  --lg-chrome-sat: 114%;
+  --lg-chrome-sheen: radial-gradient(ellipse 120% 130% at 50% -46%, rgba(255, 255, 255, .30), transparent 66%);
+  --lg-chrome-tint: linear-gradient(172deg, rgba(255, 255, 255, .40), rgba(250, 248, 243, .22) 48%, rgba(232, 227, 217, .28));
+  --lg-chrome-fill: var(--lg-chrome-sheen), var(--lg-chrome-tint);
+  --lg-chrome-bg: var(--lg-grain), var(--lg-chrome-sheen), var(--lg-chrome-tint);
+  --lg-chrome-border: rgba(108, 100, 88, .16);
+  --lg-chrome-rim:
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -1px 0 rgba(120, 112, 98, .10),
+    inset 0 0 26px -14px rgba(255, 255, 255, .5);
+  --lg-chrome-shadow: 0 1px 2px rgba(70, 63, 52, .06), 0 18px 40px -24px rgba(70, 63, 52, .26);
+  --lg-chrome-lens: inset 0 0 0 0.5px rgba(255, 255, 255, .22);
+
+  /* ---- panels -------------------------------------------------------- */
+  --lg-panel-base: #f7f4ee;
+  --lg-panel-blur: 26px;
+  --lg-panel-sat: 110%;
+  --lg-panel-sheen: radial-gradient(ellipse 112% 92% at 50% -28%, rgba(255, 255, 255, .22), transparent 64%);
+  --lg-panel-tint: linear-gradient(172deg, rgba(255, 255, 255, .5), rgba(251, 249, 244, .3) 46%, rgba(232, 226, 216, .34));
+  --lg-panel-fill: var(--lg-panel-sheen), var(--lg-panel-tint);
+  --lg-panel-bg: var(--lg-grain), var(--lg-panel-sheen), var(--lg-panel-tint);
+  --lg-panel-border: rgba(110, 102, 90, .15);
+  --lg-panel-rim:
+    inset 0 1px 0 rgba(255, 255, 255, .40),
+    inset 0 -1px 0 rgba(255, 255, 255, .16),
+    inset 0 0 28px -16px rgba(255, 255, 255, .55);
+  --lg-panel-shadow: 0 1px 2px rgba(70, 63, 52, .05), 0 16px 34px -22px rgba(70, 63, 52, .22);
+  --lg-panel-hover-sheen: radial-gradient(ellipse 118% 96% at 50% -22%, rgba(255, 255, 255, .34), transparent 66%);
+  --lg-panel-hover: var(--lg-panel-hover-sheen), var(--lg-panel-tint);
+
+  /* ---- quiet (dense text / data): flatter, more body, no blur -------- */
+  --lg-quiet-base: #f4f1ea;
+  --lg-quiet-fill: linear-gradient(172deg, rgba(255, 255, 255, .58), rgba(244, 240, 233, .46));
+  --lg-quiet-border: rgba(110, 102, 90, .14);
+
+  /* ---- rows / nested (never a second backdrop-filter) ---------------- */
+  --lg-row-fill: rgba(255, 255, 255, .26);
+  --lg-row-hover: rgba(255, 255, 255, .40);
+  --lg-row-pressed: rgba(203, 199, 190, .34);
+  --lg-row-border: rgba(96, 89, 78, .13);
+  --lg-row-rim: inset 0 1px 0 rgba(255, 255, 255, .26);
+
+  /* ---- controls ------------------------------------------------------ */
+  --lg-control-base: #f2efe8;
+  --lg-control-blur: 16px;
+  --lg-control-sheen: radial-gradient(ellipse 110% 120% at 50% -40%, rgba(255, 255, 255, .26), transparent 70%);
+  --lg-control-tint: linear-gradient(170deg, rgba(255, 255, 255, .56), rgba(248, 246, 240, .38) 52%, rgba(236, 232, 224, .40));
+  --lg-control-fill: var(--lg-control-sheen), var(--lg-control-tint);
+  --lg-control-bg: var(--lg-grain), var(--lg-control-sheen), var(--lg-control-tint);
+  --lg-control-hover:
+    radial-gradient(ellipse 110% 120% at 50% -34%, rgba(255, 255, 255, .40), transparent 70%),
+    linear-gradient(170deg, rgba(255, 255, 255, .68), rgba(250, 248, 243, .48));
+  --lg-control-border: rgba(101, 94, 83, .20);
+  --lg-control-border-hover: rgba(84, 78, 68, .32);
+  --lg-control-rim: inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 -1px 0 rgba(120, 112, 98, .07);
+  --lg-field-base: #f4f2ec;
+
+  /* ---- selected / pressed / disabled -------------------------------- */
+  --lg-selected-fill:
+    linear-gradient(170deg, color-mix(in srgb, var(--lg-accent) 17%, rgba(255, 255, 255, .86)),
+      color-mix(in srgb, var(--lg-accent) 11%, rgba(250, 248, 243, .78)));
+  --lg-selected-hover:
+    linear-gradient(170deg, color-mix(in srgb, var(--lg-accent) 22%, rgba(255, 255, 255, .9)),
+      color-mix(in srgb, var(--lg-accent) 15%, rgba(250, 248, 243, .82)));
+  --lg-selected-border: color-mix(in srgb, var(--lg-accent) 42%, transparent);
+  --lg-selected-rim: inset 0 1px 0 rgba(255, 255, 255, .40), inset 0 0 22px -12px color-mix(in srgb, var(--lg-accent) 34%, transparent);
+  --lg-pressed-fill: linear-gradient(170deg, rgba(214, 209, 199, .42), rgba(255, 255, 255, .22));
+  --lg-pressed-shadow: inset 0 2px 6px rgba(60, 55, 46, .14), inset 0 1px 0 rgba(255, 255, 255, .20);
+  --lg-disabled-opacity: .48;
+
+  /* ---- focus / semantics -------------------------------------------- */
+  --lg-focus: #2b4fb8;
+  --lg-focus-halo: rgba(43, 79, 184, .22);
+  --lg-error: #b02434;
+  --lg-error-fill: linear-gradient(170deg, rgba(214, 62, 78, .16), rgba(255, 255, 255, .34));
+  --lg-error-border: rgba(176, 36, 52, .46);
+  --lg-success: #2f6a45;
+  --lg-success-fill: linear-gradient(170deg, rgba(58, 138, 92, .16), rgba(255, 255, 255, .34));
+  --lg-success-border: rgba(47, 106, 69, .42);
+
+  /* ---- popovers / modals / toasts ----------------------------------- */
+  --lg-popover-base: #f6f3ec;
+  /* Sheets hold long forms, so they keep a translucent *body* instead of a
+     clear fill: background-colour carries the opacity, the image layers keep
+     the satin + sheen. Blur alone cannot stop page text ghosting through. */
+  --lg-modal-base: rgba(246, 243, 237, .92);
+  --lg-modal-blur: 34px;
+  --lg-popover-sheen: radial-gradient(ellipse 116% 92% at 50% -20%, rgba(255, 255, 255, .30), transparent 66%);
+  --lg-popover-tint: linear-gradient(172deg, rgba(255, 255, 255, .74), rgba(246, 243, 237, .60) 52%, rgba(234, 230, 222, .62));
+  --lg-popover-fill: var(--lg-popover-sheen), var(--lg-popover-tint);
+  --lg-popover-bg: var(--lg-grain), var(--lg-popover-sheen), var(--lg-popover-tint);
+  --lg-popover-border: rgba(104, 96, 85, .17);
+  --lg-popover-rim: inset 0 1px 0 rgba(255, 255, 255, .46), inset 0 0 30px -16px rgba(255, 255, 255, .6);
+  --lg-popover-shadow: 0 1px 2px rgba(46, 42, 36, .06), 0 26px 56px -28px rgba(46, 42, 36, .38);
+  --lg-scrim: rgba(38, 36, 32, .30);
+  --lg-scrim-blur: 8px;
+  --lg-toast-base: #22252d;
+  --lg-toast-fill:
+    radial-gradient(ellipse 120% 120% at 50% -30%, rgba(255, 255, 255, .12), transparent 62%),
+    linear-gradient(170deg, rgba(46, 50, 60, .94), rgba(26, 29, 36, .92));
+  --lg-toast-border: rgba(226, 232, 244, .16);
+  --lg-toast-rim: inset 0 1px 0 rgba(255, 255, 255, .10);
+  --lg-toast-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 20px 44px -24px rgba(0, 0, 0, .5);
+
+  /* ---- tracks / indicators ------------------------------------------ */
+  --lg-track: rgba(92, 86, 76, .12);
+  --lg-track-rim: inset 0 1px 2px rgba(60, 55, 46, .10);
+  --lg-hairline: rgba(96, 89, 78, .12);
+
+  /* ==================================================================== */
+  /* LEGACY TOKEN ALIASES — earlier sheets (ios / desktop-glass /          */
+  /* navigation / targeted-glass / sitewide-glass) keep their structure but */
+  /* now read their material values from this system, so there is exactly   */
+  /* one place to retune the site's glass.                                 */
+  /* ==================================================================== */
+  --glass-blur: var(--lg-panel-blur);
+  --glass-sat: var(--lg-panel-sat);
+  --glass-fill: var(--lg-panel-bg);
+  --glass-fill-dark: var(--lg-panel-bg);
+  --glass-border: var(--lg-panel-border);
+  --glass-border-dark: var(--lg-panel-border);
+  --glass-edge: var(--lg-panel-rim);
+  --glass-edge-dark: var(--lg-panel-rim);
+  --glass-shadow: var(--lg-panel-shadow);
+  --glass-shadow-dark: var(--lg-panel-shadow);
+  --glass-item: var(--lg-row-fill);
+  --glass-item-dark: var(--lg-row-fill);
+
+  --liquid-blur: var(--lg-chrome-blur);
+  --liquid-saturation: var(--lg-chrome-sat);
+  --liquid-backdrop-blur: var(--lg-scrim-blur);
+  --liquid-backdrop: var(--lg-scrim);
+  --liquid-dock-fill: var(--lg-chrome-bg);
+  --liquid-dock-shadow: var(--lg-chrome-shadow), var(--lg-chrome-rim);
+  --liquid-modal-fill: var(--lg-popover-bg);
+  --liquid-modal-shadow: var(--lg-popover-shadow), var(--lg-popover-rim);
+  --liquid-rim: var(--lg-chrome-border);
+  --liquid-edge: var(--lg-chrome-rim);
+  --liquid-hover-fill: var(--lg-panel-hover);
+  --liquid-hover-shadow: var(--lg-panel-shadow), var(--lg-panel-rim);
+  --liquid-selected-fill: var(--lg-selected-fill);
+  --liquid-selected-shadow: var(--lg-selected-rim), 0 4px 14px -8px rgba(46, 42, 36, .3);
+  --liquid-selected-rim: var(--lg-selected-border);
+  --liquid-pressed-fill: var(--lg-pressed-fill);
+  --liquid-pressed-shadow: var(--lg-pressed-shadow);
+
+  --sl-glass-blur: var(--lg-panel-blur);
+  --sl-glass-saturation: var(--lg-panel-sat);
+  --sl-glass-panel-base: var(--lg-panel-base);
+  --sl-glass-panel-fill: var(--lg-panel-bg);
+  --sl-glass-panel-border: var(--lg-panel-border);
+  --sl-glass-panel-shadow: var(--lg-panel-shadow), var(--lg-panel-rim);
+  --sl-glass-inner-fill: var(--lg-row-fill);
+  --sl-glass-row-fill: var(--lg-row-fill);
+  --sl-glass-row-hover: var(--lg-row-hover);
+  --sl-glass-row-selected: var(--lg-selected-fill);
+  --sl-glass-control-base: var(--lg-control-base);
+  --sl-glass-control-fill: var(--lg-control-bg);
+  --sl-glass-control-hover: var(--lg-control-hover);
+  --sl-glass-control-border: var(--lg-control-border);
+  --sl-glass-control-hover-border: var(--lg-control-border-hover);
+  --sl-glass-selected-fill: var(--lg-selected-fill);
+  --sl-glass-selected-border: var(--lg-selected-border);
+  --sl-glass-focus-ring: var(--lg-focus);
+  --sl-glass-focus-halo: var(--lg-focus-halo);
+  --sl-glass-scrim: var(--lg-scrim);
+  --sl-glass-popover-base: var(--lg-popover-base);
+  --sl-glass-popover-fill: var(--lg-popover-bg);
+  --sl-glass-popover-shadow: var(--lg-popover-shadow), var(--lg-popover-rim);
+  --sl-glass-modal-base: var(--lg-popover-base);
+  --sl-glass-modal-fill: var(--lg-popover-bg);
+  --sl-glass-modal-border: var(--lg-popover-border);
+  --sl-glass-topbar-fill: var(--lg-chrome-bg);
+  --sl-glass-topbar-shadow: var(--lg-chrome-rim), var(--lg-chrome-shadow);
+
+  /* Legacy surface/palette tokens: off-white instead of pure white, deep
+     neutral instead of near-black, matte state tint. */
+  --v2-card: #f8f6f0;
+  --v2-page: #efece5;
+  --v2-soft: color-mix(in srgb, var(--lg-accent) 13%, transparent);
+  --v2-soft-2: color-mix(in srgb, var(--lg-accent) 19%, transparent);
+  --v2-line: rgba(110, 102, 90, .16);
+  --bg-input: rgba(255, 255, 255, .46);
+  --bg-input-focus: rgba(255, 255, 255, .62);
+  --snackbar-bg: var(--lg-toast-base);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --lg-placeholder: var(--v2-muted);
+
+  --lg-accent-ink: color-mix(in srgb, var(--lg-accent) 42%, #ffffff);
+  --lg-accent-text: color-mix(in srgb, var(--lg-accent) 38%, #ffffff);
+  --lg-accent-solid:
+    linear-gradient(168deg, color-mix(in srgb, var(--lg-accent) 62%, #0f131c),
+      color-mix(in srgb, var(--lg-accent) 42%, #0b0e15));
+  --lg-accent-solid-hover:
+    linear-gradient(168deg, color-mix(in srgb, var(--lg-accent) 74%, #0f131c),
+      color-mix(in srgb, var(--lg-accent) 54%, #0b0e15));
+
+  --lg-page: #101217;
+  --lg-wash:
+    radial-gradient(ellipse at 12% 0%, rgba(84, 104, 148, .20), transparent 44%),
+    radial-gradient(ellipse at 88% 98%, rgba(58, 62, 74, .22), transparent 48%),
+    linear-gradient(168deg, #14161c, #101217 52%, #12151b);
+
+  --lg-chrome-base: #171a21;
+  --lg-chrome-blur: 32px;
+  --lg-chrome-sat: 108%;
+  --lg-chrome-sheen: radial-gradient(ellipse 120% 130% at 50% -46%, rgba(214, 226, 248, .085), transparent 66%);
+  --lg-chrome-tint: linear-gradient(172deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .04) 48%, rgba(5, 7, 11, .32));
+  --lg-chrome-fill: var(--lg-chrome-sheen), var(--lg-chrome-tint);
+  --lg-chrome-bg: var(--lg-grain), var(--lg-chrome-sheen), var(--lg-chrome-tint);
+  --lg-chrome-border: rgba(218, 226, 244, .18);
+  --lg-chrome-rim:
+    inset 0 1px 0 rgba(255, 255, 255, .11),
+    inset 0 -1px 0 rgba(0, 0, 0, .28),
+    inset 0 0 28px -14px rgba(196, 212, 244, .16);
+  --lg-chrome-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 22px 46px -26px rgba(0, 0, 0, .62);
+  --lg-chrome-lens: inset 0 0 0 0.5px rgba(255, 255, 255, .05);
+
+  --lg-panel-base: #15171e;
+  --lg-panel-blur: 28px;
+  --lg-panel-sat: 106%;
+  --lg-panel-sheen: radial-gradient(ellipse 112% 92% at 50% -28%, rgba(216, 230, 250, .075), transparent 62%);
+  --lg-panel-tint: linear-gradient(172deg, rgba(255, 255, 255, .078), rgba(255, 255, 255, .034) 46%, rgba(5, 7, 11, .30));
+  --lg-panel-fill: var(--lg-panel-sheen), var(--lg-panel-tint);
+  --lg-panel-bg: var(--lg-grain), var(--lg-panel-sheen), var(--lg-panel-tint);
+  --lg-panel-border: rgba(216, 224, 242, .155);
+  --lg-panel-rim:
+    inset 0 1px 0 rgba(255, 255, 255, .11),
+    inset 0 -1px 0 rgba(0, 0, 0, .22),
+    inset 0 0 30px -16px rgba(196, 212, 244, .14);
+  --lg-panel-shadow: 0 1px 2px rgba(0, 0, 0, .26), 0 18px 38px -24px rgba(0, 0, 0, .58);
+  --lg-panel-hover-sheen: radial-gradient(ellipse 118% 96% at 50% -22%, rgba(224, 234, 252, .12), transparent 66%);
+  --lg-panel-hover: var(--lg-panel-hover-sheen), linear-gradient(172deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .05) 46%, rgba(8, 9, 13, .20));
+
+  --lg-quiet-base: #171a21;
+  --lg-quiet-fill: linear-gradient(172deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .045));
+  --lg-quiet-border: rgba(214, 222, 240, .11);
+
+  --lg-row-fill: rgba(226, 234, 248, .055);
+  --lg-row-hover: rgba(226, 234, 248, .10);
+  --lg-row-pressed: rgba(12, 14, 18, .30);
+  --lg-row-border: rgba(220, 228, 244, .11);
+  --lg-row-rim: inset 0 1px 0 rgba(255, 255, 255, .06);
+
+  --lg-control-base: #1c1f27;
+  --lg-control-blur: 18px;
+  --lg-control-sheen: radial-gradient(ellipse 110% 120% at 50% -40%, rgba(226, 236, 252, .09), transparent 70%);
+  --lg-control-tint: linear-gradient(170deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .05) 52%, rgba(6, 8, 12, .3));
+  --lg-control-fill: var(--lg-control-sheen), var(--lg-control-tint);
+  --lg-control-bg: var(--lg-grain), var(--lg-control-sheen), var(--lg-control-tint);
+  --lg-control-hover:
+    radial-gradient(ellipse 110% 120% at 50% -34%, rgba(230, 240, 254, .13), transparent 70%),
+    linear-gradient(170deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .075));
+  --lg-control-border: rgba(222, 230, 246, .14);
+  --lg-control-border-hover: rgba(226, 234, 250, .26);
+  --lg-control-rim: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -1px 0 rgba(0, 0, 0, .24);
+  --lg-field-base: #1b1e26;
+
+  /* Mixed with a slate neutral rather than translucent white: mixing with a
+     low-alpha white pushes the *colour* toward pale periwinkle (bright, glossy
+     pill); mixing with slate keeps the tint deep and matte. */
+  --lg-selected-fill:
+    linear-gradient(170deg, color-mix(in srgb, var(--lg-accent) 26%, rgba(54, 62, 82, .92)),
+      color-mix(in srgb, var(--lg-accent) 20%, rgba(46, 53, 70, .88)));
+  --lg-selected-hover:
+    linear-gradient(170deg, color-mix(in srgb, var(--lg-accent) 32%, rgba(60, 68, 90, .94)),
+      color-mix(in srgb, var(--lg-accent) 25%, rgba(52, 59, 78, .9)));
+  --lg-selected-border: color-mix(in srgb, var(--lg-accent) 55%, transparent);
+  --lg-selected-rim: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 24px -12px color-mix(in srgb, var(--lg-accent) 46%, transparent);
+  --lg-pressed-fill: linear-gradient(170deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .18));
+  --lg-pressed-shadow: inset 0 2px 6px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .05);
+
+  --lg-focus: #a8c0ff;
+  --lg-focus-halo: rgba(168, 192, 255, .28);
+  --lg-error: #ff9aa8;
+  --lg-error-fill: linear-gradient(170deg, color-mix(in srgb, #e0475b 24%, rgba(255, 255, 255, .04)), rgba(255, 255, 255, .02));
+  --lg-error-border: color-mix(in srgb, #e0475b 48%, transparent);
+  --lg-success: #86d3a6;
+  --lg-success-fill: linear-gradient(170deg, color-mix(in srgb, #3e9b68 24%, rgba(255, 255, 255, .04)), rgba(255, 255, 255, .02));
+  --lg-success-border: color-mix(in srgb, #3e9b68 46%, transparent);
+
+  --lg-popover-base: #191c24;
+  --lg-modal-base: rgba(25, 28, 36, .9);
+  --lg-modal-blur: 34px;
+  --lg-popover-sheen: radial-gradient(ellipse 116% 92% at 50% -20%, rgba(220, 231, 250, .09), transparent 66%);
+  --lg-popover-tint: linear-gradient(172deg, rgba(255, 255, 255, .095), rgba(255, 255, 255, .05) 52%, rgba(5, 7, 11, .34));
+  --lg-popover-fill: var(--lg-popover-sheen), var(--lg-popover-tint);
+  --lg-popover-bg: var(--lg-grain), var(--lg-popover-sheen), var(--lg-popover-tint);
+  --lg-popover-border: rgba(218, 226, 244, .15);
+  --lg-popover-rim: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 32px -16px rgba(198, 214, 246, .16);
+  --lg-popover-shadow: 0 1px 2px rgba(0, 0, 0, .34), 0 30px 60px -30px rgba(0, 0, 0, .7);
+  --lg-scrim: rgba(4, 5, 8, .52);
+  --lg-toast-base: #1c1f27;
+  --lg-toast-fill:
+    radial-gradient(ellipse 120% 120% at 50% -30%, rgba(255, 255, 255, .10), transparent 62%),
+    linear-gradient(170deg, rgba(38, 42, 51, .95), rgba(22, 25, 31, .93));
+  --lg-toast-border: rgba(222, 230, 246, .14);
+  --lg-toast-rim: inset 0 1px 0 rgba(255, 255, 255, .08);
+
+  --lg-track: rgba(230, 236, 248, .12);
+  --lg-track-rim: inset 0 1px 2px rgba(0, 0, 0, .34);
+  --lg-hairline: rgba(220, 228, 244, .10);
+
+  /* legacy aliases in dark */
+  --v2-card: #16181f;
+  --v2-page: #101217;
+  --v2-soft: color-mix(in srgb, var(--lg-accent) 26%, transparent);
+  --v2-soft-2: color-mix(in srgb, var(--lg-accent) 34%, transparent);
+  --v2-line: rgba(214, 222, 240, .13);
+  --bg-input: rgba(255, 255, 255, .05);
+  --bg-input-focus: rgba(255, 255, 255, .085);
+  --snackbar-bg: var(--lg-toast-base);
+}
+
+/* --------------------------------------------------------------------------
+   1 · PAGE FIELD
+   Body carries the matte backdrop every surface transmits. #main stays
+   transparent so panel blur has something to diffuse; when the WebGL dock
+   scene is live it reads #main's colour, so that contract is preserved.
+   -------------------------------------------------------------------------- */
+body {
+  background-color: var(--lg-page) !important;
+  background-image: var(--lg-grain), var(--lg-wash) !important;
+  background-size: var(--lg-page-size) !important;
+  background-repeat: var(--lg-page-repeat) !important;
+}
+#main { background: transparent !important; }
+/* Deliberately no `html.sl-liquidglass-active #main { background: --c-page }`
+   here: that rule (also present in sitewide-glass.css) is what made every
+   panel blur a flat colour. It only applies while the shader is live, and the
+   shader is switched off in liquidglass-init.js for that reason. */
+
+/* --------------------------------------------------------------------------
+   2 · CHROME — dock, top bar, community menu, modal sheets
+   Most translucent role; soft lens edge; satin grain. No bright rim lines.
+   -------------------------------------------------------------------------- */
+#sidebar.v2-navigation-dock {
+  background-color: var(--lg-chrome-base) !important;
+  background-image: var(--lg-chrome-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-chrome-border) !important;
+  box-shadow: var(--lg-chrome-shadow), var(--lg-chrome-rim), var(--lg-chrome-lens) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+}
+.v2-topbar {
+  background-color: var(--lg-chrome-base) !important;
+  background-image: var(--lg-chrome-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-chrome-border) !important;
+  box-shadow: var(--lg-chrome-shadow), var(--lg-chrome-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur)) !important;
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur)) !important;
+}
+/* Phone tab bar paints its glass on a pseudo-element (ios.css). */
+#sidebar::before {
+  background-image: var(--lg-chrome-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-chrome-border) !important;
+  box-shadow: var(--lg-chrome-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur)) !important;
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur)) !important;
+}
+:is(#sidebar .v2-community-menu, .v2-community-menu, .v2-scrim-menu, .sidebar-footer):not([hidden]) {
+  background-color: var(--lg-popover-base) !important;
+  background-image: var(--lg-popover-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-popover-border) !important;
+  box-shadow: var(--lg-popover-shadow), var(--lg-popover-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+}
+.v2-scrim { background: var(--lg-scrim) !important; backdrop-filter: blur(4px) saturate(104%); }
+
+/* Dock items are chrome controls: matte fill, soft lens rim, tinted when
+   selected — never a solid accent pill or a white shine. */
+#sidebar .v2-nav-item,
+#sidebar .v2-community-trigger {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: background-image .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .12s ease;
+}
+@media (hover: hover) {
+  #sidebar .v2-nav-item:hover:not(.is-active),
+  #sidebar .v2-community-trigger:hover:not(.is-active) {
+    background-image: var(--lg-row-fill) !important;
+    border-color: var(--lg-chrome-border) !important;
+    box-shadow: var(--lg-row-rim) !important;
+  }
+}
+#sidebar .v2-nav-item:active,
+#sidebar .v2-community-trigger:active {
+  background-image: var(--lg-pressed-fill) !important;
+  box-shadow: var(--lg-pressed-shadow) !important;
+  transform: translateY(0.5px);
+}
+:is(#sidebar, .v2-topbar) :is(.v2-nav-item.is-active, .v2-community-trigger.is-active, .v2-avatar-btn.is-active) {
+  background-color: transparent !important;
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+  box-shadow: var(--lg-selected-rim) !important;
+  color: var(--lg-accent-text) !important;
+}
+:is(#sidebar, .v2-topbar) .v2-nav-item.is-active .v2-i { color: var(--lg-accent-text); }
+
+/* Chrome icon buttons (theme, inbox, profile, settings). */
+:is(.v2-brand-actions #themeToggle, .v2-brand-actions #inboxBtn, .v2-brand-actions .inbox-btn,
+  .v2-brand-actions .settings-btn, .v2-topbar #settingsBtn, #settingsBtn, .v2-avatar-btn:not(.is-active)) {
+  background-color: var(--lg-control-base) !important;
+  background-image: var(--lg-control-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-control-border) !important;
+  box-shadow: var(--lg-control-rim) !important;
+}
+:is(.v2-brand-actions #themeToggle:hover, .v2-brand-actions #inboxBtn:hover,
+  .v2-brand-actions .inbox-btn:hover, #settingsBtn:hover) {
+  background-image: var(--lg-control-hover) !important;
+  border-color: var(--lg-control-border-hover) !important;
+  filter: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3 · PANELS — content surfaces (one blur, on the outer surface only)
+   -------------------------------------------------------------------------- */
+#chapterList :is(
+  .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+  .v2-stat, .overview-card, .focus-card, .exam-card, .insights-card,
+  .timer-card, .settings-card, .v2-subject, .v2-quick-card, .v2-profile-head,
+  .sl-signin-card, .sl-gate-card, .sl-chat-card, .sl-dm-card, .sl-msgr,
+  .notes-head, .note-card, .reg-subjects, .sl-person, .sl-feed,
+  .sl-exam-picker, .l5c-hero
+),
+.content-area > .l5c-hero {
+  background-color: var(--lg-panel-base) !important;
+  background-image: var(--lg-panel-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-panel-border) !important;
+  box-shadow: var(--lg-panel-shadow), var(--lg-panel-rim) !important;
+}
+/* With a compositor available the chrome must be translucent: the opaque
+   --lg-*-base above is the fallback, not the material. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #sidebar.v2-navigation-dock, .v2-topbar { background-color: transparent !important; }
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  #chapterList :is(
+    .card, .subject-card, .todo-column, .chapter-row, .welcome-message,
+    .v2-stat, .overview-card, .focus-card, .exam-card, .insights-card,
+    .timer-card, .settings-card, .v2-subject, .v2-quick-card, .v2-profile-head,
+    .sl-signin-card, .sl-gate-card, .sl-chat-card, .sl-dm-card, .sl-msgr,
+    .notes-head, .note-card, .reg-subjects, .sl-person, .sl-feed,
+    .sl-exam-picker, .l5c-hero
+  ),
+  .content-area > .l5c-hero {
+    background-color: transparent !important;
+    backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-panel-blur));
+    -webkit-backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-panel-blur));
+  }
+}
+@media (hover: hover) {
+  #chapterList :is(.subject-card, .chapter-row, .v2-subject, .v2-quick-card,
+    .sl-person, .note-card, .card, .reg-subjects):hover {
+    background-image: var(--lg-panel-hover) !important;
+    border-color: color-mix(in srgb, var(--lg-panel-border) 60%, var(--lg-accent) 12%) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4 · QUIET SURFACES — dense reading, tables, chat threads, notes bodies.
+   More body, no independent blur: readability over drama.
+   -------------------------------------------------------------------------- */
+#chapterList :is(.sl-thread-msgs, .sl-convos, .sl-ctx, .sl-rail, .sl-thr,
+  .settings-section, .modal-body, .notes-body, .league-table tbody,
+  .chat-form, .inbox-list, .act-preview, .sl-msg),
+.content-area {
+  background-color: transparent !important;
+  background-image: var(--lg-quiet-fill) !important;
+  border-color: var(--lg-quiet-border) !important;
+  box-shadow: var(--lg-row-rim) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* A quiet surface nested *inside* a glass panel needs no extra wash. */
+#chapterList :is(.card, .sl-msgr, .sl-dm-card, .sl-chat-card, .note-card,
+  .settings-card, .modal-content) :is(.sl-rail, .sl-thr, .sl-ctx, .sl-convos,
+  .sl-thread-msgs, .settings-section, .modal-body, .notes-body) {
+  background-image: var(--lg-row-fill) !important;
+  border-color: var(--lg-row-border) !important;
+  box-shadow: none !important;
+}
+#chapterList .league-table thead th {
+  background-image: var(--lg-row-fill) !important;
+  border-color: var(--lg-row-border) !important;
+  color: var(--lg-accent-text);
+}
+#chapterList .league-table :is(td, th) { border-color: var(--lg-hairline) !important; }
+#chapterList .league-table tbody tr:hover > td { background-image: var(--lg-row-hover) !important; }
+#chapterList .league-table tbody tr:is(.me, .league-you) > td {
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5 · ROWS / NESTED CONTROLS — flat matte fills inside a parent surface.
+   No second backdrop-filter: the parent is already a backdrop root.
+   -------------------------------------------------------------------------- */
+#chapterList :is(.todo-item, .checkbox-item, .sl-now-pill, .sl-now-chip,
+  .sl-feed-group > summary, .sl-feed-ic, .sl-feed-count, .sl-feed-t,
+  .sl-feed-day, .sl-bub, .sl-rx button, .sl-convo, .sn-chip, .pill, .badge,
+  .chip-clear, .focus-target-chip, .sl-code-chip, .sl-mono-chip,
+  .sl-sign-chip, .sl-jump, .sl-live, .sl-quote, .sl-react, .sl-del,
+  .sl-evt-btn, .sl-evt-i, .sl-file-btn, .sl-now-av, .v2-chip, .v2-quick-icon,
+  .v2-subject-icon, .note-icon, .v2-nav-badge, .inbox-badge, .snackbar-icon,
+  .timer-divider, .sidebar-footer, .ccal-day, .cselect-opt, .sl-tab:not(.on),
+  .sn-tab:not(.on), .grp, .todo-stat, .reg-subject, .sub-subject,
+  .activity-item, .history-item, .insights-row, .inbox-item, .sl-cmp-row,
+  .sl-evt, .sl-now-detail, .todo-empty, .b-hero-row, .sl-sheet-row) {
+  background-color: transparent !important;
+  background-image: var(--lg-row-fill) !important;
+  border-color: var(--lg-row-border) !important;
+  box-shadow: var(--lg-row-rim) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#chapterList :is(.todo-item, .sl-feed-item, .sl-convo, .sl-now-pill,
+  .v2-chip, .ccal-day, .cselect-opt, .sl-feed-group > summary):hover {
+  background-image: var(--lg-row-hover) !important;
+  border-color: var(--lg-row-border) !important;
+}
+#chapterList :is(.checkbox-item.checked, .sl-now-pill.is-open,
+  .sl-feed-group[open] > summary, .sl-convo.on, .sl-tab.on, .sn-tab.on,
+  .cselect-opt.is-selected, .ccal-day.is-selected, .ccal-day.done,
+  .sl-exam-picker-btn.is-selected, .todo-item.done, .sub-subject.done,
+  .l5c-count.complete, .sl-person.is-active, .sl-now-chip.is-selected),
+#chapterList .league-table tbody tr.me > td {
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+  box-shadow: var(--lg-selected-rim) !important;
+  color: var(--lg-accent-text) !important;
+}
+/* Done / completed rows keep a strike-through or check, not colour alone. */
+#chapterList :is(.todo-item.done, .sub-subject.done, .checkbox-item.checked) {
+  color: var(--lg-accent-text) !important;
+}
+/* Sent bubbles: purpose tint, matte, still the same material family. */
+#chapterList .sl-mine .sl-bub {
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+  color: var(--lg-accent-text) !important;
+}
+#chapterList .sl-bub { color: inherit; }
+
+/* --------------------------------------------------------------------------
+   6 · CONTROLS — inputs, selects, textareas, buttons, toggles, segmented
+   -------------------------------------------------------------------------- */
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+  .sl-thr-search input, .target-selects select, select.input, textarea.input,
+  input.input, input[type="search"], input[type="date"], select) {
+  background-color: var(--lg-field-base) !important;
+  background-image: var(--lg-control-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-control-border) !important;
+  box-shadow: var(--lg-control-rim) !important;
+  color: var(--v2-ink) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+    .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+    .sl-thr-search input, select.input, textarea.input, input.input) {
+    background-color: transparent !important;
+    backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-control-blur));
+    -webkit-backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-control-blur));
+  }
+}
+.input::placeholder, .notes-textarea::placeholder, .focus-target-input::placeholder,
+.sl-search::placeholder, .sl-composer input::placeholder, .todo-input-row input::placeholder,
+select.input::placeholder, textarea.input::placeholder, .cselect-btn::placeholder {
+  color: var(--lg-placeholder) !important;
+  opacity: 1;
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .todo-input-row input, .sl-search, .sl-thr-search input, select.input,
+  textarea.input):hover:not(:disabled):not(:focus) {
+  background-image: var(--lg-control-hover) !important;
+  border-color: var(--lg-control-border-hover) !important;
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .todo-input-row input, .sl-search, .sl-thr-search input, select.input,
+  textarea.input):focus-visible {
+  background-image: var(--lg-control-hover) !important;
+  outline: 2px solid var(--lg-focus) !important;
+  outline-offset: 2px !important;
+  border-color: var(--lg-control-border-hover) !important;
+  box-shadow: var(--lg-control-rim), 0 0 0 4px var(--lg-focus-halo) !important;
+}
+:is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+  .todo-input-row input, .sl-search, select.input, textarea.input):disabled {
+  opacity: var(--lg-disabled-opacity) !important;
+  background-image: var(--lg-row-fill) !important;
+  cursor: not-allowed;
+}
+/* Error / success feedback: border + tint + (kept) message text. */
+:is(.input, textarea.input, select.input, .cselect-btn, .cdate-btn)[aria-invalid="true"],
+:is(.input, .cselect-btn).is-error {
+  background-image: var(--lg-error-fill) !important;
+  border-color: var(--lg-error-border) !important;
+  box-shadow: var(--lg-control-rim), 0 0 0 3px color-mix(in srgb, var(--lg-error) 22%, transparent) !important;
+}
+:is(.input, .cselect-btn).is-valid {
+  background-image: var(--lg-success-fill) !important;
+  border-color: var(--lg-success-border) !important;
+}
+
+/* Quiet buttons — same matte family as fields. */
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn, .sl-ib,
+  .pf-emoji, .ccal-nav, .view-btn, .home-btn, .focus-btn, .vote-btn,
+  .cnum-btn, .sn-upload, .sl-evt-btn, .sl-file-btn, .reset-all-btn,
+  .save-notes-btn, .sl-react, .sl-del, .todo-add-btn) {
+  background-color: var(--lg-control-base) !important;
+  background-image: var(--lg-control-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-control-border) !important;
+  box-shadow: var(--lg-control-rim) !important;
+  color: var(--v2-ink) !important;
+  filter: none !important;
+}
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn, .sl-ib,
+  .pf-emoji, .ccal-nav, .view-btn, .home-btn, .focus-btn, .vote-btn,
+  .cnum-btn, .sn-upload, .sl-react, .sl-del, .todo-add-btn):hover:not(:disabled) {
+  background-image: var(--lg-control-hover) !important;
+  border-color: var(--lg-control-border-hover) !important;
+}
+:is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn, .sl-ib,
+  .view-btn, .home-btn, .focus-btn, .vote-btn, .cnum-btn, .todo-add-btn,
+  .sn-upload, .ccal-nav, .pf-emoji):active:not(:disabled) {
+  background-image: var(--lg-pressed-fill) !important;
+  box-shadow: var(--lg-pressed-shadow) !important;
+}
+:is(.btn.secondary.is-active, .btn.seg-btn.is-active, .btn.preset.is-active,
+  .sl-tab.on, .sn-tab.on, .home-btn.active, .focus-btn.active,
+  .pf-emoji.is-active, .pf-color.is-active, .vote-btn.voted,
+  .view-btn.active, .sl-now-pill.is-open, .btn.is-armed:not(.danger)) {
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+  box-shadow: var(--lg-selected-rim) !important;
+  color: var(--lg-accent-text) !important;
+}
+:is(.btn, .icon-btn, .v2-icon-btn, .close-btn, .sl-ib, .view-btn, .home-btn,
+  .focus-btn, .vote-btn, .cnum-btn, .todo-add-btn, .ccal-nav, .sn-tab,
+  .sl-tab, .pf-emoji, .sn-upload, .reset-all-btn):focus-visible {
+  outline: 2px solid var(--lg-focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: var(--lg-control-rim), 0 0 0 4px var(--lg-focus-halo) !important;
+}
+:is(.btn, .icon-btn, .btn.secondary, .todo-add-btn, .cnum-btn, .sl-send,
+  .view-btn, .home-btn, .focus-btn)[disabled],
+:is(.btn, .icon-btn, .btn.secondary)[aria-disabled="true"] {
+  opacity: var(--lg-disabled-opacity) !important;
+  background-image: var(--lg-row-fill) !important;
+  border-color: var(--lg-row-border) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* Primary / destructive actions: restrained matte solids (no bright blue
+   block, no glossy top-line), with focus + pressed response. */
+:is(.btn.primary, .btn:not(.secondary):not(.preset):not(.seg-btn):not(.icon-btn):not(.danger)) {
+  background-color: var(--lg-accent-ink) !important;
+  background-image: var(--lg-accent-solid) !important;
+  border-color: color-mix(in srgb, var(--lg-accent) 40%, #05070c) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .22),
+    0 1px 2px rgba(10, 12, 18, .22), 0 14px 28px -18px rgba(10, 12, 18, .45) !important;
+}
+:is(.btn.primary, .btn:not(.secondary):not(.preset):not(.seg-btn):not(.icon-btn):not(.danger)):hover:not(:disabled) {
+  background-image: var(--lg-accent-solid-hover) !important;
+  filter: none !important;
+}
+:is(.btn.primary, .todo-add-btn, .sl-send):active:not(:disabled) {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .3) !important;
+}
+.btn.danger {
+  background-color: var(--lg-error) !important;
+  background-image: linear-gradient(168deg, color-mix(in srgb, #c8323f 92%, #1a0f12),
+    color-mix(in srgb, #b02434 86%, #14090c)) !important;
+  border-color: color-mix(in srgb, #c8323f 52%, #170a0d) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .2) !important;
+}
+[data-theme="dark"] .btn.danger { color: #1a0d10 !important; }
+.btn.is-armed, .btn.secondary.is-armed {
+  background-image: var(--lg-error-fill) !important;
+  border-color: var(--lg-error-border) !important;
+  color: var(--lg-error) !important;
+  box-shadow: var(--lg-control-rim) !important;
+}
+
+/* Confirm-style buttons inside the dock/top bar and message composer. */
+.sl-send {
+  background-color: var(--lg-accent-ink) !important;
+  background-image: var(--lg-accent-solid) !important;
+  border-color: color-mix(in srgb, var(--lg-accent) 40%, #05070c) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
+.sl-send:disabled {
+  background-image: var(--lg-row-fill) !important;
+  color: var(--v2-muted) !important;
+  border-color: var(--lg-row-border) !important;
+}
+
+/* Toggles / switches: matte track, solid knob, tint + position when on. */
+:is(.toggle, .switch, .sl-toggle) {
+  background-color: var(--lg-control-base) !important;
+  background-image: var(--lg-control-tint) !important;
+  border: 1px solid var(--lg-control-border) !important;
+  box-shadow: inset 0 1px 3px rgba(24, 22, 18, .18), var(--lg-control-rim) !important;
+}
+:is(.toggle, .switch, .sl-toggle) :is(.knob, .thumb, i, span) {
+  background: var(--lg-quiet-base) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .28) !important;
+}
+:is(.toggle, .switch, .sl-toggle).is-on,
+:is(.toggle, .switch, .sl-toggle)[aria-checked="true"] {
+  background-image: var(--lg-selected-fill) !important;
+  border-color: var(--lg-selected-border) !important;
+}
+:is(.toggle, .switch, .sl-toggle):focus-visible {
+  outline: 2px solid var(--lg-focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px var(--lg-focus-halo) !important;
+}
+/* Checkbox / radio: system accent already carries meaning. */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--lg-accent); }
+
+/* Segmented groups are one matte tray; the active segment is the pill. */
+.seg-group {
+  background-color: var(--lg-control-base) !important;
+  background-image: var(--lg-row-fill) !important;
+  border: 1px solid var(--lg-row-border) !important;
+  box-shadow: inset 0 1px 2px rgba(24, 22, 18, .10) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.seg-group :is(.seg-btn, .btn.seg-btn):not(.is-active) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--v2-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   7 · PROGRESS & INDICATORS — translucent tracks; the fill always keeps
+   its own colour so progress is never transparency-only.
+   -------------------------------------------------------------------------- */
+:is(.progress-container, .score-bar, .v2-bar, .sl-now-bar, .subject-progress,
+  .l5c-hero .progress-container, .ring) {
+  background-color: transparent !important;
+  background-image: var(--lg-track) !important;
+  border: 1px solid var(--lg-row-border) !important;
+  box-shadow: var(--lg-track-rim) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:is(.progress-container, .score-bar, .v2-bar, .sl-now-bar) > i,
+:is(.progress-container, .score-bar, .v2-bar) :is(.fill, .bar-fill) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+}
+:is(.mini-bar, .l5c-ring) { box-shadow: var(--lg-row-rim) !important; }
+
+/* --------------------------------------------------------------------------
+   8 · POPOVERS, MENUS, PICKERS, CALENDARS
+   -------------------------------------------------------------------------- */
+:is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel,
+  .sl-exam-picker-list, .sl-context-menu, .sl-ctx-dm, .emoji-picker,
+  .popover, .menu, .dropdown-menu, .tooltip, .sl-sign-chip, .sl-sheet,
+  .sl-sheet-reacts, .b-evt-ic, .sl-evt-i) {
+  background-color: var(--lg-popover-base) !important;
+  background-image: var(--lg-popover-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-popover-border) !important;
+  box-shadow: var(--lg-popover-shadow), var(--lg-popover-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+}
+
+/* --------------------------------------------------------------------------
+   9 · MODALS & OVERLAYS — scrim diffuses; one glass sheet, not two.
+   -------------------------------------------------------------------------- */
+:is(.modal, .sl-gate-overlay, .sl-sheet-scrim, [data-sl-gate-overlay],
+  .sl-modal-overlay, .modal-backdrop) {
+  background: var(--lg-scrim) !important;
+  backdrop-filter: saturate(104%) blur(var(--lg-scrim-blur)) !important;
+  -webkit-backdrop-filter: saturate(104%) blur(var(--lg-scrim-blur)) !important;
+}
+/* Specificity note: sitewide-glass.css forces `background-color: transparent`
+   on `:is(#settingsModal, …) .modal-content`, so the sheet rule must carry an
+   id-qualified selector too, otherwise the matte body loses the cascade and
+   page text ghosts through the form. */
+:is(#settingsModal, #inboxModal, #regModal, #profileModal, #noteModal,
+  #snUploadModal, #notes-modal, #appDlgModal, .modal) .modal-content,
+.modal-content {
+  background-color: var(--lg-modal-base) !important;
+  background-image: var(--lg-popover-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-popover-border) !important;
+  box-shadow: var(--lg-popover-shadow), var(--lg-popover-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-modal-blur)) !important;
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-modal-blur)) !important;
+}
+.modal-header, .modal-footer {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: var(--lg-hairline) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   10 · EMPTY / LOADING / OFFLINE / SUCCESS STATES
+   -------------------------------------------------------------------------- */
+:is(.sl-empty, .empty-state, .no-results, .skeleton-card, .act-preview) {
+  background-color: var(--lg-panel-base) !important;
+  background-image: var(--lg-panel-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-panel-border) !important;
+  box-shadow: var(--lg-panel-shadow), var(--lg-panel-rim) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :is(.sl-empty, .empty-state, .no-results, .skeleton-card) {
+    background-color: transparent !important;
+    backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-panel-blur));
+    -webkit-backdrop-filter: saturate(var(--lg-panel-sat)) blur(var(--lg-panel-blur));
+  }
+}
+.skeleton, .sl-skeleton {
+  background-color: transparent !important;
+  background-image: linear-gradient(100deg, var(--lg-row-fill) 38%, var(--lg-row-hover) 50%, var(--lg-row-fill) 62%) !important;
+  border-color: var(--lg-row-border) !important;
+  box-shadow: none !important;
+}
+.v2-notice {
+  background-color: var(--lg-popover-base) !important;
+  background-image: var(--lg-popover-bg) !important;
+  background-size: var(--lg-grain-size) !important;
+  background-repeat: var(--lg-grain-repeat) !important;
+  border-color: var(--lg-popover-border) !important;
+  box-shadow: var(--lg-popover-shadow), var(--lg-popover-rim) !important;
+  backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+  -webkit-backdrop-filter: saturate(var(--lg-chrome-sat)) blur(var(--lg-chrome-blur));
+}
+
+/* Toast / snackbar: dark matte glass in both themes (was a solid plum). */
+.snackbar, .sl-toast, .toast {
+  background-color: var(--lg-toast-base) !important;
+  background-image: var(--lg-toast-fill) !important;
+  border: 1px solid var(--lg-toast-border) !important;
+  box-shadow: var(--lg-toast-shadow), var(--lg-toast-rim) !important;
+  color: #ffffff !important;
+  backdrop-filter: saturate(106%) blur(22px);
+  -webkit-backdrop-filter: saturate(106%) blur(22px);
+}
+.snackbar .snackbar-icon, .sl-toast .snackbar-icon { background: rgba(255, 255, 255, .14) !important; }
+
+/* --------------------------------------------------------------------------
+   10b · NESTED SURFACES. A glass panel is already a backdrop root, so nothing
+   inside it can blur the page: extra filters there cost a compositor pass and
+   only smear the parent's own paint. Everything nested downgrades to a flat
+   matte fill, and the earlier layers' high-saturation blurs are removed.
+   -------------------------------------------------------------------------- */
+:is(#sidebar.v2-navigation-dock, .v2-topbar, .modal-content, #chapterList .card,
+  #chapterList .l5c-hero, #chapterList .todo-column, #chapterList .settings-card,
+  #chapterList .insights-card, #chapterList .exam-card, #chapterList .focus-card,
+  #chapterList .timer-card, #chapterList .overview-card, #chapterList .v2-subject,
+  #chapterList .v2-quick-card, #chapterList .subject-card, #chapterList .chapter-row,
+  #chapterList .sl-msgr, #chapterList .sl-dm-card, #chapterList .sl-chat-card,
+  #chapterList .note-card, #chapterList .reg-subjects, #chapterList .sl-gate-card,
+  #chapterList .sl-signin-card, #chapterList .empty-state, #chapterList .sl-empty) * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:is(#chapterList .card, #chapterList .l5c-hero, #chapterList .todo-column,
+  #chapterList .settings-card, #chapterList .insights-card, #chapterList .sl-msgr,
+  #chapterList .sl-dm-card, #chapterList .reg-subjects, #chapterList .empty-state,
+  #chapterList .sl-empty, .modal-content) :is(input, select, textarea, button,
+  .input, .cselect-btn, .cdate-btn, .sl-search, .todo-add-btn):not(.accent-dot,
+  .pf-color, .pf-emoji, .btn, .v2-seg, [data-accent], [data-color]) {
+  background-color: transparent !important;
+  background-image: var(--lg-control-tint) !important;
+  border-color: var(--lg-control-border) !important;
+  box-shadow: var(--lg-control-rim) !important;
+}
+:is(#chapterList .card, #chapterList .l5c-hero, #chapterList .todo-column,
+  #chapterList .settings-card, .modal-content) :is(input, select, textarea):hover,
+:is(#chapterList .card, #chapterList .l5c-hero, #chapterList .todo-column,
+  #chapterList .settings-card, .modal-content) :is(.btn.secondary, .cselect-btn):hover {
+  background-image: var(--lg-control-hover) !important;
+}
+
+/* The app's own font-failure placeholder (15px currentColor chip) keeps the
+   dock and buttons balanced when Material Symbols cannot load. */
+:is(.close-btn, .icon-btn, .v2-icon-btn, .sl-ib, .v2-avatar-btn, .settings-btn,
+  .view-btn, .home-btn, .focus-btn, .todo-add-btn, .cselect-btn, .cdate-btn)
+  .material-symbols-rounded { margin-right: 0 !important; }
+
+/* --------------------------------------------------------------------------
+   11 · GLOBALS — focus always visible; nothing decorative eats input.
+   -------------------------------------------------------------------------- */
+:focus-visible { outline: 2px solid var(--lg-focus) !important; outline-offset: 2px !important; }
+::selection { background: color-mix(in srgb, var(--lg-accent) 26%, transparent); }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--v2-muted) 34%, transparent) !important;
+  border-radius: 999px;
+}
+/* Decorative glass canvases must never swallow clicks, selection, focus or
+   scrolling. Scoped deliberately: a bare [class*="liquidglass"] would match
+   html.sl-liquidglass-active and disable the whole page. */
+#sidebar canvas, #main canvas, .sl-liquidglass-surface,
+.liquidglass-surface, canvas.liquidglass { pointer-events: none !important; }
+
+/* --------------------------------------------------------------------------
+   12 · PREFERENCES & FALLBACKS
+   -------------------------------------------------------------------------- */
+
+/* Reduced motion: keep the material, remove movement. Transitions,
+   transform feedback and skeleton shimmer stop; fills, blur and depth stay. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  #sidebar .v2-nav-item, #sidebar .v2-community-trigger,
+  #chapterList :is(.card, .subject-card, .chapter-row, .v2-subject,
+    .v2-quick-card, .todo-item, .checkbox-item, .sl-person, .note-card),
+  :is(.btn, .btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn,
+    .v2-avatar-btn, .close-btn, .sl-ib, .sl-tab, .sn-tab, .ccal-nav,
+    .todo-add-btn, .view-btn, .home-btn, .focus-btn, .vote-btn, .cnum-btn),
+  .snackbar, .sl-toast, .toast, .modal-content {
+    transition: none !important;
+    animation: none !important;
+  }
+  #chapterList :is(.subject-card, .chapter-row, .v2-subject, .v2-quick-card):hover,
+  #sidebar :is(.v2-nav-item, .v2-community-trigger):hover,
+  button:active, .btn:active {
+    transform: none !important;
+  }
+  .skeleton, .sl-skeleton { animation: none !important; background-image: var(--lg-row-fill) !important; }
+}
+/* In-app equivalent of the OS setting (Settings → motion). */
+body.no-motion #chapterList :is(.card, .subject-card, .v2-subject, .v2-quick-card):hover,
+body.no-motion #sidebar :is(.v2-nav-item, .v2-community-trigger):hover,
+body.no-motion button:active, body.no-motion .btn:active { transform: none !important; }
+
+/* Reduced transparency: the material becomes opaque. Same hierarchy, same
+   edges, no translucency — and earlier layers are neutralised here because
+   this sheet loads last. */
+@media (prefers-reduced-transparency: reduce) {
+  #sidebar.v2-navigation-dock, .v2-topbar, #sidebar::before,
+  #sidebar .v2-community-menu:not([hidden]), .v2-community-menu:not([hidden]),
+  .modal-content, .v2-notice,
+  :is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel,
+    .sl-exam-picker-list, .emoji-picker, .sl-context-menu, .popover, .tooltip),
+  #chapterList :is(.card, .subject-card, .todo-column, .chapter-row,
+    .welcome-message, .v2-stat, .overview-card, .focus-card, .exam-card,
+    .insights-card, .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+    .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+    .sl-dm-card, .sl-msgr, .notes-head, .note-card, .reg-subjects,
+    .sl-person, .sl-feed, .sl-exam-picker,
+    .sl-sheet, .activity-item, .history-item, .insights-row, .sl-evt,
+    .b-hero, .b-evt, .inbox-item, .sl-cmp-row, .todo-empty, .sl-now-detail,
+    .sl-empty, .empty-state, .no-results, .skeleton-card, .l5c-hero),
+  .content-area > .l5c-hero,
+  :is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+    .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+    .sl-thr-search input, select.input, textarea.input, input.input),
+  :is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn,
+    .sl-ib, .sl-tab:not(.on), .pf-emoji, .sn-tab:not(.on), .ccal-nav,
+    .todo-add-btn, .view-btn, .home-btn, .focus-btn, .vote-btn, .cnum-btn),
+  .snackbar, .sl-toast, .toast,
+  :is(.modal, .sl-gate-overlay, [data-sl-gate-overlay], .sl-modal-overlay,
+    .sl-sheet-scrim) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  #sidebar.v2-navigation-dock, .v2-topbar, #sidebar::before {
+    background-color: var(--lg-chrome-base) !important;
+    background-image: none !important;
+  }
+  .modal-content, .v2-notice,
+  :is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel,
+    .sl-exam-picker-list, .emoji-picker, .sl-context-menu, .popover, .tooltip) {
+    background-color: var(--lg-popover-base) !important;
+    background-image: none !important;
+  }
+  #chapterList :is(.card, .subject-card, .todo-column, .chapter-row,
+    .welcome-message, .v2-stat, .overview-card, .focus-card, .exam-card,
+    .insights-card, .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+    .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+    .sl-dm-card, .sl-msgr, .notes-head, .note-card, .reg-subjects,
+    .sl-person, .sl-feed, .sl-exam-picker,
+    .sl-sheet, .activity-item, .history-item, .insights-row, .sl-evt,
+    .b-hero, .b-evt, .inbox-item, .sl-cmp-row, .todo-empty, .sl-now-detail,
+    .sl-empty, .empty-state, .no-results, .skeleton-card, .l5c-hero),
+  .content-area > .l5c-hero {
+    background-color: var(--lg-panel-base) !important;
+    background-image: none !important;
+    border-color: var(--lg-quiet-border) !important;
+  }
+  :is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+    .cnum .input, .todo-input-row input, .sl-search, .sl-composer .input,
+    .sl-thr-search input, select.input, textarea.input, input.input),
+  :is(.btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn,
+    .sl-ib, .sl-tab:not(.on), .pf-emoji, .sn-tab:not(.on), .ccal-nav,
+    .todo-add-btn, .view-btn, .home-btn, .focus-btn, .vote-btn, .cnum-btn) {
+    background-color: var(--lg-control-base) !important;
+    background-image: none !important;
+  }
+  #chapterList :is(.todo-item, .checkbox-item, .sl-convo, .sl-bub, .sn-chip,
+    .pill, .badge, .v2-chip, .ccal-day, .cselect-opt) {
+    background-image: none !important;
+    background-color: var(--lg-quiet-base) !important;
+  }
+}
+
+/* Increased contrast: keep translucency but give every surface more body. */
+@media (prefers-contrast: more) {
+  :root {
+    --lg-panel-tint: linear-gradient(172deg, rgba(255, 255, 255, .95), rgba(250, 248, 243, .9) 46%, rgba(241, 238, 231, .92));
+    --lg-chrome-tint: linear-gradient(172deg, rgba(255, 255, 255, .94), rgba(250, 248, 243, .9) 48%, rgba(240, 236, 229, .92));
+    --lg-popover-tint: linear-gradient(172deg, rgba(255, 255, 255, .96), rgba(247, 245, 240, .93) 52%, rgba(239, 235, 228, .94));
+    --lg-quiet-fill: linear-gradient(172deg, rgba(255, 255, 255, .98), rgba(246, 243, 237, .96));
+    --lg-modal-base: rgba(248, 246, 241, .99);
+    --lg-panel-border: rgba(56, 51, 43, .55);
+    --lg-chrome-border: rgba(56, 51, 43, .6);
+    --lg-popover-border: rgba(56, 51, 43, .58);
+    --lg-control-border: rgba(48, 44, 37, .62);
+    --lg-row-border: rgba(48, 44, 37, .4);
+    --lg-row-fill: rgba(255, 255, 255, .8);
+    --lg-hairline: rgba(48, 44, 37, .35);
+    --lg-grain: none;
+    --lg-panel-sheen: none;
+    --lg-chrome-sheen: none;
+  }
+  [data-theme="dark"] {
+    --lg-panel-tint: linear-gradient(172deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .14) 46%, rgba(2, 3, 6, .62));
+    --lg-chrome-tint: linear-gradient(172deg, rgba(255, 255, 255, .21), rgba(255, 255, 255, .15) 48%, rgba(2, 3, 6, .64));
+    --lg-popover-tint: linear-gradient(172deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .14) 52%, rgba(2, 3, 6, .66));
+    --lg-quiet-fill: linear-gradient(172deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .11));
+    --lg-modal-base: rgba(23, 26, 33, .98);
+    --lg-panel-border: rgba(240, 245, 253, .55);
+    --lg-chrome-border: rgba(240, 245, 253, .6);
+    --lg-popover-border: rgba(240, 245, 253, .58);
+    --lg-control-border: rgba(240, 245, 253, .62);
+    --lg-row-border: rgba(240, 245, 253, .42);
+    --lg-row-fill: rgba(240, 245, 253, .16);
+    --lg-hairline: rgba(240, 245, 253, .4);
+    --lg-grain: none;
+    --lg-panel-sheen: none;
+    --lg-chrome-sheen: none;
+  }
+}
+
+/* No backdrop-filter support: use the opaque bases, keep the edges. */
+@supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
+  #sidebar.v2-navigation-dock, .v2-topbar, #sidebar::before { background-color: var(--lg-chrome-base) !important; }
+  .modal-content, .v2-notice,
+  :is(.cselect-menu, .ccal, .focus-target-menu, .sl-exam-picker-panel,
+    .emoji-picker, .sl-context-menu, .popover, .tooltip) { background-color: var(--lg-popover-base) !important; }
+  #chapterList :is(.card, .subject-card, .todo-column, .chapter-row,
+    .welcome-message, .v2-stat, .overview-card, .focus-card, .exam-card,
+    .insights-card, .timer-card, .settings-card, .v2-subject, .v2-quick-card,
+    .v2-profile-head, .sl-signin-card, .sl-gate-card, .sl-chat-card,
+    .sl-dm-card, .sl-msgr, .notes-head, .note-card, .reg-subjects,
+    .sl-person, .sl-feed, .sl-exam-picker,
+    .l5c-hero),
+  .content-area > .l5c-hero,
+  :is(.sl-empty, .empty-state, .no-results, .skeleton-card) {
+    background-color: var(--lg-panel-base) !important;
+  }
+  :is(.input, .notes-textarea, .focus-target-input, .cselect-btn, .cdate-btn,
+    .todo-input-row input, .sl-search, select.input, textarea.input, input.input) {
+    background-color: var(--lg-field-base) !important;
+  }
+}
+
+/* Forced colors: drop the material, let the platform paint it. */
+@media (forced-colors: active) {
+  #sidebar.v2-navigation-dock, .v2-topbar, #sidebar::before, .modal-content,
+  .v2-notice, .snackbar, .sl-toast, .toast,
+  #chapterList :is(.card, .subject-card, .todo-column, .chapter-row, .v2-stat,
+    .overview-card, .focus-card, .exam-card, .insights-card, .settings-card,
+    .v2-subject, .v2-quick-card, .sl-person, .sl-feed, .sl-exam-picker,
+    .sl-msgr, .sl-dm-card, .note-card, .reg-subjects, .activity-item,
+    .history-item, .insights-row, .l5c-hero),
+  .content-area > .l5c-hero {
+    background: Canvas !important;
+    background-image: none !important;
+    border-color: ButtonBorder !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  :is(.input, .notes-textarea, .cselect-btn, .cdate-btn, .sl-search,
+    select.input, textarea.input),
+  :is(.btn, .btn.secondary, .btn.preset, .icon-btn, .v2-icon-btn, .close-btn,
+    .sl-ib, .sl-tab, .sn-tab, .ccal-nav, .todo-add-btn, .view-btn,
+    .home-btn, .focus-btn, .vote-btn, .cnum-btn) {
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    border-color: ButtonBorder !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  :is(#sidebar, .v2-topbar) :is(.v2-nav-item.is-active, .v2-community-trigger.is-active) {
+    background: Highlight !important;
+    color: HighlightText !important;
+    border-color: Highlight !important;
+  }
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
+}
