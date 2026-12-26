@@ -12,7 +12,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
-const css = fs.readFileSync(path.resolve(__dirname, '..', 'navigation.css'), 'utf8');
+// Layout lives in ui/app-layout.css; dock/menu material in ui/screens.css.
+const css = ['ui/app-layout.css', 'ui/screens.css']
+    .map(f => fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8')).join('\n');
 const navSourceStart = html.indexOf("    var communityGroup = navHost && navHost.querySelector('");
 const navSourceEnd = html.indexOf("    var brandActions = $('v2BrandActions');", navSourceStart);
 assert.notEqual(navSourceStart, -1, 'Community navigation code exists');
@@ -213,21 +215,21 @@ for (const width of [390, 768, 1440]) {
     assert.equal(communityButton.getAttribute('aria-expanded'), 'false');
 }
 
-assert.match(css, /#sidebar #v2Nav > \[data-v2group="community"\]\s*\{\s*display: none !important;/,
+assert.match(css, /#sidebar #v2Nav > \[data-v2group="community"\]\s*\{\s*display: none !important;?/,
     'the Community routes are hidden in the dock at every width');
 assert.match(css, /\.v2-community-control\s*\{[^}]*display: flex;/,
     'the Community trigger is always visible');
-assert.match(css, /#sidebar\.v2-navigation-dock\s*\{[^}]*bottom: 22px !important;/,
+assert.match(css, /#sidebar\.v2-navigation-dock\s*\{[^}]*bottom: 22px !important;?/,
     'desktop dock stays pinned to the bottom');
 assert.match(css, /@media \(max-width: 700px\)/, 'phone dock layout is defined');
 assert.match(css, /--sl-mobile-dock-reserve: calc\(88px \+ max\(8px, env\(safe-area-inset-bottom\)\)\)/,
     'phone layout reserves the safe-area and fixed dock beneath the scrollport');
 assert.match(css, /@media \(min-width: 701px\) and \(max-width: 1179px\)/,
     'tablet layout reserves a separate dock band');
-assert.match(css, /height: calc\(100dvh - 122px\) !important;/,
+assert.match(css, /height: calc\(100dvh - 122px\) !important;?/,
     'wide desktop scrollport ends above the floating dock');
 assert.match(css, /@media \(min-width: 1180px\)/, 'wide combined-dock layout is defined');
-assert.match(css, /#v2TopBar\[hidden\]\s*\{\s*display: none !important;/,
+assert.match(css, /#v2TopBar\[hidden\]\s*\{\s*display: none !important;?/,
     'the separate top bar is hidden after its controls move into the dock');
 assert.match(css, /#v2CommunityMenu \.v2-nav-item\s*\{/, 'Community routes retain menu styling');
 assert.match(html, /items: \['league', 'activity', 'messages', 'notes'\]/,

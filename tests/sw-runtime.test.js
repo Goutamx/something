@@ -10,7 +10,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.resolve(__dirname, '..', 'sw.js'), 'utf8');
+const root = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const source = read('sw.js');
+const version = JSON.parse(read('version.json'));
+const CACHE = version.sw;
 const handlers = {};
 const store = new Map();
 const pendingWrites = [];
@@ -77,7 +81,7 @@ async function runActivate() {
     handlers.activate({ waitUntil(promise) { completion = promise; } });
     await completion;
     assert.equal(claimed, true);
-    assert.deepEqual(Array.from(store.keys()), ['studyleague-v66']);
+    assert.deepEqual(Array.from(store.keys()), [CACHE]);
 }
 async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     let result;
@@ -91,17 +95,19 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
 
 (async function main() {
     await runInstall();
-    const shellAssets = store.get('studyleague-v66');
-    assert.ok(shellAssets.has('./ios.css'), 'offline shell must precache the mobile UI stylesheet');
-    assert.ok(shellAssets.has('./desktop-glass.css'), 'offline shell must precache the desktop UI stylesheet');
-    assert.ok(shellAssets.has('./navigation.css'), 'offline shell must precache the responsive navigation stylesheet');
-    assert.ok(shellAssets.has('./targeted-glass.css'), 'offline shell must precache the targeted glass stylesheet');
-    assert.ok(shellAssets.has('./sitewide-glass.css'), 'offline shell must precache the site-wide glass stylesheet');
-    assert.ok(shellAssets.has('./liquid-glass.css'), 'offline shell must precache the unified Liquid Glass stylesheet');
-    assert.ok(shellAssets.has('./liquidglass-init.js'), 'offline shell must precache the WebGL glass initializer');
-    assert.ok(shellAssets.has('./vendor/ybouane-liquidglass-1.0.3.js'), 'offline shell must precache the pinned glass bundle');
-    assert.ok(shellAssets.has('./vendor/LIQUIDGLASS-LICENSE.txt'), 'offline shell must precache the upstream license');
-    assert.ok(shellAssets.has('./vendor/THIRD-PARTY-NOTICES.txt'), 'offline shell must precache bundled third-party notices');
+    const shellAssets = store.get(CACHE);
+    assert.ok(shellAssets, 'the offline shell cache is created under the versioned name');
+    // The 9.0 design system is five ordered layers; every one must be offline.
+    for (const sheet of ['./ui/tokens.css', './ui/app-layout.css', './ui/surfaces.css',
+                         './ui/components.css', './ui/screens.css']) {
+        assert.ok(shellAssets.has(sheet), 'offline shell must precache ' + sheet);
+    }
+    assert.ok(shellAssets.has('./index.html'), 'offline shell must precache the app shell');
+    // The removed WebGL/legacy glass stack must not linger in the precache.
+    for (const gone of ['./liquid-glass.css', './liquidglass-init.js', './ios.css',
+                        './sitewide-glass.css', './vendor/ybouane-liquidglass-1.0.3.js']) {
+        assert.ok(!shellAssets.has(gone), 'offline shell must not precache removed asset ' + gone);
+    }
     await runActivate();
 
     const versionCalls = fetchCalls;
@@ -121,7 +127,7 @@ async function fetchFromWorker({ url, method = 'GET', mode = 'cors' }) {
     const navigation = await fetchFromWorker({ url: 'https://study.test/', mode: 'navigate' });
     assert.equal((await navigation).label, 'fresh-page');
     await Promise.all(pendingWrites);
-    const appCache = store.get('studyleague-v66');
+    const appCache = store.get(CACHE);
     assert.equal(appCache.get('./index.html').label, 'fresh-page', 'successful navigation refreshes the app shell');
 
     fetchImpl = () => Promise.reject(new Error('offline'));

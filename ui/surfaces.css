@@ -1,0 +1,529 @@
+/* ============================================================================
+   StudyLeague — surfaces (9.0)
+   ----------------------------------------------------------------------------
+   The page field and the five surface roles. Material only: no sizes, no
+   positions (those live in app-layout.css and screens.css).
+
+   Reading the glass (NN/g, "Glassmorphism: Definition and Best Practices")
+   ------------------------------------------------------------------------
+   • Opacity + backdrop blur are the two levers. We keep fill opacity high
+     enough that text never sits on a busy composite, and let the *tint* and
+     *edge* carry the glass read rather than a see-through fill.
+   • Blur is chosen per context. Panels sit on a calm page wash, so blur is
+     modest (16px). Floating chrome can appear over scrolling content or a
+     dialog scrim, so it gets more (26px) plus a stronger sheen — exactly the
+     "account for the many possible backgrounds" guidance.
+   • Strokes + a very broad, very faint gradient create thickness. There is no
+     specular rim, no chrome, no saturated gradient anywhere in this file.
+   • Contrast is protected: dense text (tables, chat, notes, forms) sits on the
+     `quiet` role, which is near-solid, so the glass can never be the reason a
+     number is hard to read.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- page field
+   One flat base + one fixed wash. Fixed so the field does not scroll out from
+   under translucent surfaces, and cheap: a single paint, no per-frame work. */
+html {
+  background: var(--sl-bg);
+}
+
+body {
+  background-color: var(--sl-bg);
+  color: var(--sl-ink);
+  font-family: var(--sl-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--sl-wash);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* ------------------------------------------------------------ base normalise
+   The structural stylesheet sets border *widths and styles* so boxes keep their
+   size, but their colours were removed with the old material. Without a default
+   every one of them would fall back to `currentColor` — a bright line on dark.
+   One hairline default, overridden by every component that wants something
+   else. */
+*,
+*::before,
+*::after {
+  border-color: var(--sl-line);
+}
+
+/* Buttons inherit no UA skin: `color-scheme: dark` alone would paint them a
+   mid grey. Components opt in to a surface explicitly. */
+button,
+[type='button'],
+[type='submit'],
+[role='button'] {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  color: inherit;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* =============================================================== floating
+   The dock and the top bar are the app's "functional layer": they may float
+   over anything, so they are the most translucent and the most blurred. */
+.v2-topbar,
+#sidebar.v2-navigation-dock {
+  background-color: var(--sl-float-bg);
+  background-image: var(--sl-float-sheen), var(--sl-float-tint);
+  border-color: var(--sl-line);
+  box-shadow: var(--sl-float-shadow), var(--sl-float-rim);
+  -webkit-backdrop-filter: saturate(var(--sl-float-sat)) blur(var(--sl-float-blur));
+  backdrop-filter: saturate(var(--sl-float-sat)) blur(var(--sl-float-blur));
+}
+
+.v2-topbar {
+  border-bottom: var(--sl-hair) solid var(--sl-line);
+}
+
+/* The dock is a floating object, not a bar bolted to the viewport edge: keep
+   the rounded silhouette and the hairline, and let the shadow do the lifting. */
+#sidebar.v2-navigation-dock {
+  border: var(--sl-hair) solid var(--sl-line);
+}
+
+/* A short scrim under the dock stops page content showing through the gap
+   between the dock and the bottom edge on phones. */
+@media (max-width: 700px) {
+  body::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(84px + env(safe-area-inset-bottom));
+    z-index: 40;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--sl-bg) 52%, transparent);
+  }
+}
+
+/* The docked scroll column ends on a hard horizontal line just above the dock,
+   which reads as sliced content. A mask on the column fades the last rows out
+   instead — one gradient on one element, no per-row filter, and it is clipped
+   by the column so it can never touch the floating dock. */
+@media (min-width: 1180px) {
+  #main {
+    -webkit-mask-image: linear-gradient(to bottom,
+      #000 0,
+      #000 calc(100% - 38px),
+      transparent calc(100% - 2px));
+    mask-image: linear-gradient(to bottom,
+      #000 0,
+      #000 calc(100% - 38px),
+      transparent calc(100% - 2px));
+  }
+}
+
+/* =============================================================== main column
+   The header is part of the page, not a separate slab: no panel, no border, so
+   the old hard seam between header band and content is gone. */
+.main-header {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#main {
+  background: none;
+}
+
+/* ================================================================ panel role
+   Main content surfaces. Moderate translucency, modest blur, matt sheen and a
+   hairline edge. Used by every card the student reads. */
+.card,
+.subject-card,
+.overview-card,
+.insights-card,
+.exam-card,
+.timer-card,
+.focus-card,
+.settings-card,
+.todo-column,
+.v2-subject,
+.v2-quick-card,
+.note-card,
+.history-item,
+.stat-box,
+.settings-section,
+.l5c-hero,
+.sl-msgr,
+.sl-chat-card,
+.sl-dm-card,
+.sn-upload,
+.league-table-wrap,
+.calendar-card,
+.cal-card {
+  background-color: var(--sl-panel-bg);
+  background-image: var(--sl-panel-sheen), var(--sl-panel-tint);
+  border: var(--sl-hair) solid var(--sl-line);
+  box-shadow: var(--sl-panel-shadow), var(--sl-panel-rim);
+  border-radius: var(--sl-r-xl);
+  color: var(--sl-ink);
+  -webkit-backdrop-filter: saturate(var(--sl-panel-sat)) blur(var(--sl-panel-blur));
+  backdrop-filter: saturate(var(--sl-panel-sat)) blur(var(--sl-panel-blur));
+}
+
+/* Nested surfaces must not stack a second backdrop-filter (a filtered element
+   becomes a backdrop root, so the inner one could only ever sample its parent)
+   and must not double the shadow. Inner blocks read as tonal steps instead. */
+.card .card,
+.card .subject-card,
+.card .stat-box,
+.card .history-item,
+.card .note-card,
+.card .exam-card,
+.card .settings-section,
+.card .todo-column,
+.settings-content .card,
+.settings-content .settings-section,
+.modal-content .card {
+  background-color: var(--sl-quiet-bg);
+  background-image: var(--sl-quiet-tint);
+  box-shadow: none;
+  border-color: var(--sl-line-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: var(--sl-r-lg);
+}
+
+/* Cards that are interactive affordances lift on hover. */
+.v2-quick-card,
+.subject-card,
+.note-card,
+.exam-card,
+.v2-subject {
+  transition:
+    box-shadow var(--sl-dur-2) var(--sl-ease),
+    border-color var(--sl-dur-2) var(--sl-ease),
+    transform var(--sl-dur-2) var(--sl-ease),
+    background-color var(--sl-dur-2) var(--sl-ease);
+}
+
+.v2-quick-card:hover,
+.subject-card:hover,
+.note-card:hover,
+.exam-card:hover,
+.v2-subject:hover {
+  box-shadow: var(--sl-panel-shadow-hover), var(--sl-panel-rim);
+  border-color: var(--sl-line-strong);
+}
+
+/* ================================================================ quiet role
+   Dense, text-heavy areas: tables, chat transcripts, note bodies, long lists,
+   form groups. Near-solid on purpose — the glass must never reduce the
+   legibility of a number or a sentence. */
+.league-table,
+.feed-list,
+.history-list,
+.todo-list,
+.exam-list,
+.notes-grid,
+.sl-msgs,
+.sl-msg-list,
+.sl-rail,
+.activity-list,
+.settings-grid,
+.settings-body,
+.sn-foot,
+.reg-subjects,
+.content-area > .card,
+.card > .rows,
+.rows {
+  color: var(--sl-ink);
+}
+
+.league-table-wrap {
+  background-color: var(--sl-quiet-bg);
+  background-image: var(--sl-quiet-tint);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.league-table thead th {
+  color: var(--sl-ink-3);
+}
+
+.league-table tbody tr {
+  border-color: var(--sl-line-soft);
+}
+
+.league-table tbody tr:hover {
+  background-color: var(--sl-hover-fill);
+}
+
+/* ============================================================== control role
+   Inputs and controls are the least translucent surface on screen: a value you
+   are typing must sit on a stable field. Edge definition does the work. */
+.input,
+input.input,
+select.input,
+textarea.input,
+.todo-input-row input,
+.todo-input-row textarea,
+.notes-textarea,
+.sn-search,
+.focus-target-input,
+.cselect-btn,
+.cnum,
+.league-row input.input,
+.reg-subject,
+.settings-check {
+  background-color: var(--sl-control-bg);
+  color: var(--sl-ink);
+  border: var(--sl-hair) solid var(--sl-control-line);
+  border-radius: var(--sl-r-md);
+  box-shadow: var(--sl-control-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    border-color var(--sl-dur-1) var(--sl-ease),
+    background-color var(--sl-dur-1) var(--sl-ease),
+    box-shadow var(--sl-dur-1) var(--sl-ease);
+}
+
+.input:hover,
+.todo-input-row input:hover,
+.notes-textarea:hover,
+.cselect-btn:hover,
+.league-row input.input:hover {
+  border-color: var(--sl-control-line-hover);
+  background-color: var(--sl-control-bg-hover);
+}
+
+.input::placeholder,
+input.input::placeholder,
+.todo-input-row input::placeholder,
+.notes-textarea::placeholder,
+.sn-search::placeholder,
+.focus-target-input::placeholder,
+textarea::placeholder {
+  color: var(--sl-ink-4);
+  opacity: 1;
+}
+
+/* ============================================================ floating layer
+   Dialogs, sheets and popovers are the one place where a stable backing beats
+   translucency: they carry forms and dense text, and they always sit inside an
+   ancestor that is already filtered (a card, the dock, the modal scrim). A
+   second backdrop-filter there cannot see the page — per spec it samples its
+   own backdrop root — so it adds cost and renders as a washed-out panel.
+   These surfaces therefore stay near-opaque and lean on the hairline, the sheen
+   and a deeper shadow for depth. */
+.modal-content,
+.settings-content,
+.cselect-menu,
+.sl-exam-picker-panel,
+.focus-target-menu,
+.ccal,
+.v2-community-menu,
+.popover,
+.menu,
+.sl-sheet,
+.dialog,
+.sl-sheet-wrap > .sl-sheet {
+  background-color: var(--sl-menu-bg);
+  background-image: none;
+  border: var(--sl-hair) solid var(--sl-line);
+  border-radius: var(--sl-r-2xl);
+  box-shadow: var(--sl-float-shadow), var(--sl-float-rim);
+  color: var(--sl-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A dialog is the primary object on screen: deeper shadow, flatter body. */
+.modal-content,
+.settings-content,
+.dialog {
+  background-color: var(--sl-dialog-bg);
+  background-image: var(--sl-dialog-tint);
+  box-shadow: var(--sl-dialog-shadow);
+}
+
+/* A dialog is the most important thing on screen: dim what is behind it, then
+   let the sheet itself be the only filtered surface. Stacking a backdrop-filter
+   on the scrim *and* on the sheet makes the sheet sample its parent's filtered
+   output, which Chromium renders as a washed-out light panel — the sheet's own
+   blur is enough, so the scrim stays a plain tint. */
+.modal,
+.app-modal {
+  background: var(--sl-scrim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.modal-content,
+.settings-content {
+  background-color: var(--sl-float-bg);
+}
+
+.snackbar,
+.toast {
+  background-color: var(--sl-float-bg);
+  background-image: var(--sl-float-tint);
+  border: var(--sl-hair) solid var(--sl-line-strong);
+  color: var(--sl-ink);
+  border-radius: var(--sl-r-lg);
+  box-shadow: var(--sl-float-shadow);
+  -webkit-backdrop-filter: saturate(var(--sl-float-sat)) blur(var(--sl-float-blur));
+  backdrop-filter: saturate(var(--sl-float-sat)) blur(var(--sl-float-blur));
+}
+
+/* Menus inside the dock render above it. */
+.v2-community-menu,
+.cselect-menu,
+.focus-target-menu,
+.sl-exam-picker-panel {
+  z-index: 1500;
+}
+
+/* =================================================================== icons
+   When the Material Symbols font cannot load (offline, blocked CDN) the app
+   adds .v2-noiconfont. Draw a soft neutral chip instead of nothing, so the
+   fallback reads as intentional rather than broken. */
+.v2-noiconfont .material-symbols-rounded {
+  background: var(--sl-ink-3);
+  opacity: 0.42;
+  border-radius: 3px;
+}
+
+.material-symbols-rounded {
+  color: inherit;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ================================================================== effects
+   No glass at all when the user asked for reduced transparency, increased
+   contrast, or turned the in-app switch off. */
+[data-glass='off'] .card,
+[data-glass='off'] .subject-card,
+[data-glass='off'] .v2-subject,
+[data-glass='off'] .v2-quick-card,
+[data-glass='off'] .note-card,
+[data-glass='off'] .l5c-hero,
+[data-glass='off'] .modal-content,
+[data-glass='off'] .v2-topbar,
+[data-glass='off'] #sidebar.v2-navigation-dock,
+[data-glass='off'] .cselect-menu,
+[data-glass='off'] .v2-community-menu,
+[data-glass='off'] .alert,
+[data-glass='off'] .modal,
+[data-glass='off'] .snackbar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .card,
+  .subject-card,
+  .v2-subject,
+  .v2-quick-card,
+  .note-card,
+  .exam-card,
+  .l5c-hero,
+  .todo-column,
+  .stat-box,
+  .history-item,
+  .modal-content,
+  .settings-content,
+  .cselect-menu,
+  .v2-community-menu,
+  .v2-topbar,
+  #sidebar.v2-navigation-dock,
+  .snackbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .card,
+  .subject-card,
+  .v2-subject,
+  .v2-quick-card,
+  .note-card,
+  .exam-card,
+  .l5c-hero,
+  .todo-column,
+  .modal-content,
+  .settings-content,
+  .cselect-menu,
+  .v2-community-menu,
+  .v2-topbar,
+  #sidebar.v2-navigation-dock {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+    border-color: var(--sl-line-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .card,
+  .subject-card,
+  .v2-subject,
+  .v2-quick-card,
+  .note-card,
+  .exam-card,
+  .l5c-hero,
+  .todo-column,
+  .modal-content,
+  .settings-content,
+  .cselect-menu,
+  .v2-community-menu,
+  .v2-topbar,
+  #sidebar.v2-navigation-dock,
+  .snackbar,
+  .modal {
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* Motion preference: nothing moves, everything still reads as glass. */
+@media (prefers-reduced-motion: reduce) {
+  .v2-quick-card,
+  .subject-card,
+  .note-card,
+  .exam-card,
+  .v2-subject {
+    transition: none;
+  }
+  .v2-quick-card:hover,
+  .subject-card:hover,
+  .note-card:hover,
+  .exam-card:hover,
+  .v2-subject:hover {
+    transform: none;
+  }
+}

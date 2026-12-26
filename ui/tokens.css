@@ -1,0 +1,515 @@
+/* ============================================================================
+   StudyLeague — design tokens (9.0)
+   ----------------------------------------------------------------------------
+   The only place in the project where a raw colour, blur, radius or shadow is
+   written down. Everything else — surfaces.css, components.css, screens.css and
+   the app's structural stylesheet (app-layout.css) — reads these names.
+
+   Material model: matte glass. Satin, low-gloss translucency with a hairline
+   edge and a very broad, very faint sheen. No specular streaks, no chrome, no
+   saturated gradients. Depth comes from tonal separation and edge definition
+   before it comes from blur.
+
+   Roles (strength is deliberately NOT uniform — NN/g "use sparingly"):
+     page      the field everything sits on
+     panel     main content surfaces             (moderate translucency + blur)
+     quiet     dense text, tables, chat, forms   (near-solid, little/no blur)
+     control   inputs, buttons, segmented        (solid, crisp − values stay legible)
+     float     dock, dialogs, popovers, toasts   (most translucent + most blur,
+                                                  because it floats over anything)
+
+   Fallbacks live at the bottom of this file and at the bottom of surfaces.css:
+   prefers-reduced-transparency, prefers-contrast, forced-colors and a no-
+   backdrop-filter @supports branch. `[data-glass="off"]` is the in-app switch
+   for people whose browser exposes no such preference.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- accent ------------------------------------------------------------
+     One brand colour, set by the user in Settings (--l5c-indigo is written on
+     <html> by the app). Used for selected states, progress and small identity
+     marks only — never as a large filled button. */
+  --sl-accent: var(--l5c-indigo, #5e6ad2);
+  --sl-accent-soft: color-mix(in srgb, var(--sl-accent) 12%, transparent);
+  --sl-accent-soft-2: color-mix(in srgb, var(--sl-accent) 20%, transparent);
+  --sl-accent-line: color-mix(in srgb, var(--sl-accent) 34%, transparent);
+  /* Text-weight accent: the saturated accent is only 3.9:1 on paper, so
+     anything that is *read* uses this darker indigo instead. */
+  --sl-accent-ink: color-mix(in srgb, var(--sl-accent) 72%, #101216);
+
+  /* ---- type ------------------------------------------------------------- */
+  --sl-font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+             Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sl-font-num: 'Inter', ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
+
+  --sl-fs-display: 2.05rem;   /* page h1 */
+  --sl-fs-h2: 1.32rem;
+  --sl-fs-h3: 1.02rem;
+  --sl-fs-body: 0.925rem;
+  --sl-fs-sm: 0.82rem;
+  --sl-fs-xs: 0.74rem;
+  --sl-fs-micro: 0.68rem;
+
+  --sl-fw-regular: 400;
+  --sl-fw-medium: 500;
+  --sl-fw-semibold: 600;
+  --sl-fw-strong: 650;
+
+  --sl-lh-tight: 1.18;
+  --sl-lh-snug: 1.38;
+  --sl-lh-body: 1.6;
+
+  --sl-track-display: -0.021em;
+  --sl-track-title: -0.011em;
+  --sl-track-label: 0.075em;
+
+  /* ---- space / shape ---------------------------------------------------- */
+  --sl-space-1: 4px;
+  --sl-space-2: 8px;
+  --sl-space-3: 12px;
+  --sl-space-4: 16px;
+  --sl-space-5: 22px;
+  --sl-space-6: 28px;
+  --sl-space-7: 38px;
+
+  --sl-r-xs: 6px;
+  --sl-r-sm: 9px;
+  --sl-r-md: 12px;
+  --sl-r-lg: 16px;
+  --sl-r-xl: 20px;
+  --sl-r-2xl: 26px;
+  --sl-r-pill: 999px;
+
+  --sl-hair: 1px;
+
+  /* ---- motion ----------------------------------------------------------- */
+  --sl-ease: cubic-bezier(0.32, 0.72, 0.28, 1);
+  --sl-dur-1: 120ms;
+  --sl-dur-2: 180ms;
+  --sl-dur-3: 260ms;
+
+  /* ======================================================================
+     LIGHT THEME — warm paper off-white, never pure white
+     ====================================================================== */
+  --sl-bg: #eeebe4;
+  --sl-bg-deep: #e7e3db;
+
+  --sl-wash:
+    radial-gradient(58% 44% at 8% -6%, rgba(112, 128, 158, 0.20), transparent 68%),
+    radial-gradient(52% 40% at 96% 4%, rgba(178, 162, 134, 0.22), transparent 70%),
+    radial-gradient(70% 60% at 50% 108%, rgba(138, 148, 166, 0.16), transparent 72%);
+
+  /* text */
+  --sl-ink: #1b1c1f;
+  --sl-ink-2: #4e525a;
+  --sl-ink-3: #5d626b;
+  --sl-ink-4: #63686f;      /* placeholder — AA on page, panel and field */
+  --sl-ink-invert: #faf9f5;
+
+  /* edges */
+  --sl-line: rgba(28, 26, 22, 0.11);
+  --sl-line-soft: rgba(28, 26, 22, 0.07);
+  --sl-line-strong: rgba(28, 26, 22, 0.20);
+
+  /* surfaces */
+  --sl-panel-bg: rgba(255, 255, 255, 0.44);
+  --sl-panel-tint: linear-gradient(178deg, rgba(255, 255, 255, 0.56), rgba(255, 253, 248, 0.30) 58%, rgba(246, 242, 234, 0.40));
+  --sl-panel-sheen: radial-gradient(115% 84% at 50% -26%, rgba(255, 255, 255, 0.42), transparent 62%);
+  --sl-panel-shadow: 0 1px 1px rgba(52, 46, 36, 0.045), 0 12px 28px -18px rgba(52, 46, 36, 0.30);
+  --sl-panel-shadow-hover: 0 1px 2px rgba(52, 46, 36, 0.06), 0 18px 34px -20px rgba(52, 46, 36, 0.34);
+  --sl-panel-blur: 16px;
+  --sl-panel-sat: 104%;
+  --sl-panel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.62);
+
+  --sl-quiet-bg: rgba(252, 250, 246, 0.80);
+  --sl-quiet-tint: linear-gradient(178deg, rgba(255, 255, 255, 0.30), rgba(249, 246, 240, 0.16));
+  --sl-quiet-blur: 0px;
+
+  --sl-control-bg: rgba(255, 255, 255, 0.74);
+  --sl-control-bg-hover: rgba(255, 255, 255, 0.92);
+  --sl-control-line: rgba(28, 26, 22, 0.14);
+  --sl-control-line-hover: rgba(28, 26, 22, 0.24);
+  --sl-control-shadow: 0 1px 1px rgba(52, 46, 36, 0.05);
+
+  --sl-float-bg: rgba(250, 248, 244, 0.80);
+  --sl-float-tint: linear-gradient(178deg, rgba(255, 255, 255, 0.58), rgba(248, 245, 239, 0.34));
+  --sl-float-sheen: radial-gradient(112% 130% at 50% -42%, rgba(255, 255, 255, 0.50), transparent 64%);
+  --sl-float-shadow: 0 2px 4px rgba(46, 40, 30, 0.06), 0 22px 48px -24px rgba(46, 40, 30, 0.34);
+  --sl-float-blur: 26px;
+  --sl-float-sat: 108%;
+  --sl-float-rim: inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  --sl-scrim: rgba(34, 30, 24, 0.42);
+
+  /* Dialogs and menus sit inside an already-filtered ancestor (a card, the
+     dock, the modal scrim). A second backdrop-filter there samples its parent's
+     filtered output — Chromium renders that as a washed-out light panel — so
+     these two roles are near-opaque instead, and get their depth from the
+     hairline, the sheen and the shadow. */
+  --sl-dialog-bg: #f9f7f2;
+  --sl-dialog-tint: linear-gradient(178deg, #fdfcfa, #f4f1ea);
+  --sl-dialog-shadow: 0 2px 4px rgba(46, 40, 30, 0.07), 0 30px 70px -30px rgba(46, 40, 30, 0.42);
+  --sl-menu-bg: #faf8f4;
+  --sl-menu-tint: linear-gradient(178deg, #fdfcfa, #f6f3ed);
+
+  /* states */
+  --sl-hover-fill: rgba(28, 26, 22, 0.045);
+  --sl-pressed-fill: rgba(28, 26, 22, 0.085);
+  --sl-selected-fill: color-mix(in srgb, var(--sl-accent) 11%, rgba(255, 255, 255, 0.55));
+  --sl-selected-line: color-mix(in srgb, var(--sl-accent) 30%, transparent);
+  --sl-disabled-opacity: 0.46;
+
+  /* primary (monochrome, inverted per theme) */
+  --sl-primary-bg: #1c1d21;
+  --sl-primary-bg-hover: #2b2c31;
+  --sl-primary-bg-active: #111215;
+  --sl-primary-ink: #faf9f5;
+  --sl-primary-line: rgba(0, 0, 0, 0.5);
+  --sl-primary-shadow: 0 1px 2px rgba(28, 24, 18, 0.18);
+
+  /* status */
+  --sl-success: #2f6f4e;
+  --sl-success-soft: rgba(47, 111, 78, 0.11);
+  --sl-danger: #8f3a30;
+  --sl-danger-soft: rgba(143, 58, 48, 0.10);
+  --sl-danger-line: rgba(143, 58, 48, 0.28);
+  --sl-warn: #7a5a1f;
+  --sl-warn-soft: rgba(122, 90, 31, 0.12);
+
+  /* tracks */
+  --sl-track: rgba(28, 26, 22, 0.10);
+  /* hero progress ring: must stay visible on the card it is drawn on */
+  --sl-ring-track: #e0dcd3;
+
+  /* focus */
+  --sl-focus: color-mix(in srgb, var(--sl-accent) 78%, #101216);
+  --sl-focus-halo: color-mix(in srgb, var(--sl-accent) 26%, transparent);
+
+  /* ---- legacy aliases ----------------------------------------------------
+     app-layout.css is the app's structural stylesheet; it still reads the old
+     token names. Point them at the new system so structure inherits the new
+     material instead of the removed one. */
+  --bg-main: var(--sl-bg);
+  --bg-card: var(--sl-panel-bg);
+  --bg-input: var(--sl-control-bg);
+  --bg-input-focus: var(--sl-control-bg-hover);
+  --bg-chip: var(--sl-hover-fill);
+  --bg-chip-success: var(--sl-success-soft);
+  --bg-chip-error: var(--sl-danger-soft);
+  --primary: var(--sl-primary-bg);
+  --primary-dark: var(--sl-primary-bg);
+  --text-main: var(--sl-ink);
+  --text-muted: var(--sl-ink-3);
+  --text-soft: var(--sl-ink-3);
+  --white-soft: var(--sl-ink-invert);
+  --success: var(--sl-success);
+  --error: var(--sl-danger);
+  --icon-bg: var(--sl-hover-fill);
+  --icon-color: var(--sl-ink-2);
+  --accent-primary-text: var(--sl-primary-ink);
+  --accent-gold: var(--sl-accent);
+  --shadow-soft: var(--sl-panel-shadow);
+  --shadow-medium: var(--sl-panel-shadow);
+  --shadow-heavy: var(--sl-float-shadow);
+  --radius-xl: var(--sl-r-2xl);
+  --radius-lg: var(--sl-r-lg);
+  --radius-md: var(--sl-r-md);
+  --radius-sm: var(--sl-r-sm);
+  --radius-pill: var(--sl-r-pill);
+  --toggle-bg: var(--sl-track);
+  --toggle-bg-active: var(--sl-accent);
+  --toggle-knob: #ffffff;
+  --toggle-icon: var(--sl-ink-3);
+  --toggle-icon-active: #ffffff;
+  --snackbar-bg: #24252a;
+
+  --l5c-border: var(--sl-line);
+  --ios-line: var(--sl-line);
+  --ios-card: var(--sl-panel-bg);
+  --ios-blue: var(--sl-accent);
+
+  --v2-accent: var(--sl-accent);
+  --v2-soft: var(--sl-accent-soft);
+  --v2-soft-2: var(--sl-accent-soft-2);
+  --v2-line: var(--sl-line);
+  --v2-ink: var(--sl-ink);
+  --v2-muted: var(--sl-ink-3);
+  --v2-card: var(--sl-panel-bg);
+  --v2-page: var(--sl-bg);
+  --v2-radius: var(--sl-r-lg);
+  --v2-shadow: var(--sl-panel-shadow);
+  --v2-shadow-hover: var(--sl-panel-shadow-hover);
+
+  --sl-glass-panel-fill: var(--sl-panel-bg);
+  --sl-glass-panel-border: var(--sl-line);
+  --sl-glass-control-fill: var(--sl-control-bg);
+  --sl-glass-control-border: var(--sl-control-line);
+  --sl-glass-control-hover: var(--sl-control-bg-hover);
+  --sl-glass-control-hover-border: var(--sl-control-line-hover);
+  --sl-glass-inner-fill: var(--sl-quiet-bg);
+  --sl-glass-row-fill: transparent;
+  --sl-glass-row-hover: var(--sl-hover-fill);
+  --sl-glass-row-selected: var(--sl-selected-fill);
+  --sl-glass-selected-fill: var(--sl-selected-fill);
+  --sl-glass-popover-fill: var(--sl-float-bg);
+  --sl-glass-modal-fill: var(--sl-float-bg);
+  --sl-glass-focus-ring: var(--sl-focus);
+  --sl-glass-focus-halo: var(--sl-focus-halo);
+  --lg-disabled-opacity: var(--sl-disabled-opacity);
+}
+
+/* ==========================================================================
+   DARK THEME — primary. Deep neutral graphite with real tonal separation.
+   ========================================================================== */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --sl-bg: #121317;
+  --sl-bg-deep: #0e0f12;
+
+  --sl-wash:
+    radial-gradient(56% 42% at 6% -8%, rgba(128, 146, 180, 0.16), transparent 66%),
+    radial-gradient(50% 38% at 98% 2%, rgba(164, 152, 132, 0.11), transparent 68%),
+    radial-gradient(72% 58% at 50% 110%, rgba(100, 112, 138, 0.17), transparent 74%);
+
+  --sl-ink: #e9eaef;
+  --sl-ink-2: #aeb4c0;
+  --sl-ink-3: #949baa;
+  --sl-ink-4: #8d94a3;      /* placeholder — AA on panel */
+  --sl-ink-invert: #16171b;
+
+  --sl-line: rgba(255, 255, 255, 0.11);
+  --sl-line-soft: rgba(255, 255, 255, 0.055);
+  --sl-line-strong: rgba(255, 255, 255, 0.155);
+
+  --sl-panel-bg: rgba(31, 33, 39, 0.56);
+  --sl-panel-tint: linear-gradient(178deg, rgba(46, 49, 57, 0.50), rgba(28, 30, 36, 0.34) 60%, rgba(24, 26, 31, 0.44));
+  --sl-panel-sheen: radial-gradient(118% 86% at 50% -28%, rgba(255, 255, 255, 0.062), transparent 62%);
+  --sl-panel-shadow: 0 1px 1px rgba(0, 0, 0, 0.28), 0 16px 34px -22px rgba(0, 0, 0, 0.66);
+  --sl-panel-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.34), 0 22px 42px -24px rgba(0, 0, 0, 0.72);
+  --sl-panel-blur: 16px;
+  --sl-panel-sat: 106%;
+  --sl-panel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+
+  --sl-quiet-bg: rgba(30, 32, 38, 0.88);
+  --sl-quiet-tint: linear-gradient(178deg, rgba(48, 51, 59, 0.34), rgba(26, 28, 34, 0.18));
+  --sl-quiet-blur: 0px;
+
+  --sl-control-bg: rgba(44, 47, 55, 0.72);
+  --sl-control-bg-hover: rgba(53, 56, 65, 0.86);
+  --sl-control-line: rgba(255, 255, 255, 0.11);
+  --sl-control-line-hover: rgba(255, 255, 255, 0.19);
+  --sl-control-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+
+  --sl-float-bg: rgba(27, 29, 35, 0.74);
+  --sl-float-tint: linear-gradient(178deg, rgba(52, 55, 64, 0.52), rgba(24, 26, 32, 0.40));
+  --sl-float-sheen: radial-gradient(114% 132% at 50% -44%, rgba(255, 255, 255, 0.085), transparent 64%);
+  --sl-float-shadow: 0 2px 4px rgba(0, 0, 0, 0.34), 0 26px 56px -26px rgba(0, 0, 0, 0.80);
+  --sl-float-blur: 26px;
+  --sl-float-sat: 110%;
+  --sl-float-rim: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --sl-scrim: rgba(6, 7, 9, 0.62);
+
+  --sl-dialog-bg: #1c1e24;
+  --sl-dialog-tint: linear-gradient(178deg, #23252c, #181a20);
+  --sl-dialog-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 34px 74px -30px rgba(0, 0, 0, 0.85);
+  --sl-menu-bg: #1e2027;
+  --sl-menu-tint: linear-gradient(178deg, #24262e, #1a1c22);
+
+  --sl-hover-fill: rgba(255, 255, 255, 0.055);
+  --sl-pressed-fill: rgba(255, 255, 255, 0.095);
+  --sl-selected-fill: color-mix(in srgb, var(--sl-accent) 17%, rgba(40, 43, 51, 0.72));
+  --sl-selected-line: color-mix(in srgb, var(--sl-accent) 38%, transparent);
+  --sl-disabled-opacity: 0.42;
+
+  /* primary inversions for dark: a light neutral surface, dark ink */
+  --sl-primary-bg: #e8e9ec;
+  --sl-primary-bg-hover: #f6f7f8;
+  --sl-primary-bg-active: #d8d9de;
+  --sl-primary-ink: #16171b;
+  --sl-primary-line: rgba(255, 255, 255, 0.16);
+  --sl-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
+
+  --sl-success: #74c39a;
+  --sl-success-soft: rgba(116, 195, 154, 0.13);
+  --sl-danger: #e79489;
+  --sl-danger-soft: rgba(231, 148, 137, 0.12);
+  --sl-danger-line: rgba(231, 148, 137, 0.26);
+  --sl-warn: #d3b273;
+  --sl-warn-soft: rgba(211, 178, 115, 0.13);
+
+  --sl-track: rgba(255, 255, 255, 0.10);
+  --sl-accent-ink: color-mix(in srgb, var(--sl-accent) 62%, #ffffff);
+  --sl-ring-track: #34383f;
+
+  --sl-focus: color-mix(in srgb, var(--sl-accent) 62%, #ffffff);
+  --sl-focus-halo: color-mix(in srgb, var(--sl-accent) 34%, transparent);
+
+  --toggle-knob: #ffffff;
+  --toggle-icon: var(--sl-ink-3);
+  --snackbar-bg: #23252b;
+
+  /* dark needs its two legacy panel tokens re-pointed, not inherited */
+  --v2-card: var(--sl-panel-bg);
+  --bg-card: var(--sl-panel-bg);
+  --bg-input: var(--sl-control-bg);
+  --bg-input-focus: var(--sl-control-bg-hover);
+}
+
+/* ==========================================================================
+   Preference + capability fallbacks
+   --------------------------------------------------------------------------
+   Reduced transparency and increased contrast both replace glass with a solid
+   body. `prefers-reduced-motion` deliberately does NOT: motion and translucency
+   are separate preferences.
+   ========================================================================== */
+
+/* In-app switch (Settings → Appearance → "Solid surfaces"). Also used when a
+   browser exposes neither accessibility preference. */
+[data-glass='off'] {
+  --sl-panel-bg: #f7f5f0;
+  --sl-panel-tint: none;
+  --sl-panel-sheen: none;
+  --sl-panel-blur: 0px;
+  --sl-quiet-bg: #faf8f4;
+  --sl-quiet-tint: none;
+  --sl-control-bg: #fffefb;
+  --sl-control-bg-hover: #ffffff;
+  --sl-float-bg: #fbfaf6;
+  --sl-float-tint: none;
+  --sl-float-sheen: none;
+  --sl-float-blur: 0px;
+  --sl-line: rgba(28, 26, 22, 0.15);
+  --sl-line-strong: rgba(28, 26, 22, 0.26);
+  --sl-control-line: rgba(28, 26, 22, 0.20);
+  --sl-scrim: rgba(34, 30, 24, 0.52);
+}
+[data-theme='dark'][data-glass='off'] {
+  --sl-panel-bg: #1d1f25;
+  --sl-quiet-bg: #202228;
+  --sl-control-bg: #282b33;
+  --sl-control-bg-hover: #31343d;
+  --sl-float-bg: #1c1e24;
+  --sl-line: rgba(255, 255, 255, 0.14);
+  --sl-line-strong: rgba(255, 255, 255, 0.24);
+  --sl-control-line: rgba(255, 255, 255, 0.17);
+  --sl-scrim: rgba(4, 5, 7, 0.72);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme='dark'] {
+    --sl-panel-bg: #f7f5f0;
+    --sl-panel-tint: none;
+    --sl-panel-sheen: none;
+    --sl-panel-blur: 0px;
+    --sl-quiet-bg: #faf8f4;
+    --sl-quiet-tint: none;
+    --sl-control-bg: #fffefb;
+    --sl-control-bg-hover: #ffffff;
+    --sl-float-bg: #fbfaf6;
+    --sl-float-tint: none;
+    --sl-float-sheen: none;
+    --sl-float-blur: 0px;
+    --sl-scrim: rgba(34, 30, 24, 0.52);
+  }
+  [data-theme='dark'] {
+    --sl-panel-bg: #1d1f25;
+    --sl-quiet-bg: #202228;
+    --sl-control-bg: #282b33;
+    --sl-control-bg-hover: #31343d;
+    --sl-float-bg: #1c1e24;
+    --sl-scrim: rgba(4, 5, 7, 0.72);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --sl-ink: #111214;
+    --sl-ink-2: #33363c;
+    --sl-ink-3: #44484f;
+    --sl-ink-4: #4a4e55;
+    --sl-line: rgba(20, 18, 14, 0.34);
+    --sl-line-strong: rgba(20, 18, 14, 0.55);
+    --sl-panel-bg: #fbfaf7;
+    --sl-panel-tint: none;
+    --sl-panel-sheen: none;
+    --sl-panel-blur: 0px;
+    --sl-quiet-bg: #fdfcf9;
+    --sl-control-bg: #ffffff;
+    --sl-control-line: rgba(20, 18, 14, 0.42);
+    --sl-float-bg: #fdfcf9;
+    --sl-float-tint: none;
+    --sl-float-sheen: none;
+    --sl-float-blur: 0px;
+    --sl-focus: #1b3fa0;
+  }
+  [data-theme='dark'] {
+    --sl-ink: #ffffff;
+    --sl-ink-2: #d5d9e2;
+    --sl-ink-3: #c2c7d2;
+    --sl-ink-4: #b9bec9;
+    --sl-line: rgba(255, 255, 255, 0.30);
+    --sl-line-strong: rgba(255, 255, 255, 0.46);
+    --sl-panel-bg: #1b1d22;
+    --sl-panel-tint: none;
+    --sl-panel-sheen: none;
+    --sl-panel-blur: 0px;
+    --sl-quiet-bg: #1e2025;
+    --sl-control-bg: #262931;
+    --sl-control-line: rgba(255, 255, 255, 0.34);
+    --sl-float-bg: #1b1d22;
+    --sl-float-tint: none;
+    --sl-float-sheen: none;
+    --sl-float-blur: 0px;
+    --sl-focus: #b9c8ff;
+  }
+}
+
+/* No backdrop-filter (older Firefox, low-power modes): keep the surfaces, drop
+   only the blur so nothing turns into a see-through smudge. */
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --sl-panel-bg: rgba(252, 250, 246, 0.94);
+    --sl-quiet-bg: rgba(252, 250, 246, 0.97);
+    --sl-control-bg: rgba(255, 255, 255, 0.95);
+    --sl-float-bg: rgba(250, 248, 244, 0.97);
+  }
+  [data-theme='dark'] {
+    --sl-panel-bg: rgba(30, 32, 38, 0.94);
+    --sl-quiet-bg: rgba(30, 32, 38, 0.97);
+    --sl-control-bg: rgba(46, 49, 57, 0.96);
+    --sl-float-bg: rgba(26, 28, 34, 0.97);
+  }
+}
+
+/* Windows high-contrast / forced colours: system palette, no glass at all. */
+@media (forced-colors: active) {
+  :root,
+  [data-theme='dark'] {
+    --sl-panel-bg: Canvas;
+    --sl-panel-tint: none;
+    --sl-panel-sheen: none;
+    --sl-panel-blur: 0px;
+    --sl-quiet-bg: Canvas;
+    --sl-quiet-tint: none;
+    --sl-control-bg: Canvas;
+    --sl-float-bg: Canvas;
+    --sl-float-tint: none;
+    --sl-float-sheen: none;
+    --sl-float-blur: 0px;
+    --sl-ink: CanvasText;
+    --sl-ink-2: CanvasText;
+    --sl-ink-3: CanvasText;
+    --sl-ink-4: GrayText;
+    --sl-line: CanvasText;
+    --sl-line-strong: CanvasText;
+    --sl-control-line: CanvasText;
+    --sl-primary-bg: ButtonFace;
+    --sl-primary-ink: ButtonText;
+    --sl-accent: Highlight;
+    --sl-track: Canvas;
+    --sl-focus: Highlight;
+  }
+}

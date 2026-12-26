@@ -1,81 +1,96 @@
-# Matte Liquid Glass — visual evidence
+# Visual check — build 9.0 (matte glass)
 
-Build `8.47` / service-worker cache `studyleague-v66`.
-Captured 2026-12-26 in **headless Chromium 131.0.6778.0** (`puppeteer-core`), served from the
-repository root over `http://127.0.0.1:8123/`. Captures were taken after the final stylesheet edit; the folder was pruned so that no image here
-predates `liquid-glass.css` at `14:54 UTC`.
+Captures taken 2026-12-26 in **headless Chromium 131.0.6778.0** (`@sparticuz/chromium` +
+`puppeteer-core`), served from the repository root over `http://127.0.0.1:8123/`.
+`before/` is the same app at branch base `3ebdf6d` served on `:8124`, captured with the identical
+seed, routes, viewports and settle time.
 
-`before/` is the same app at the branch base
-commit `71a0342` (the previous, glossier liquid-glass layer) served on `:8124`.
+Every image here comes from the final stylesheets on this branch. The design rationale, token
+tables and measured contrast live in [`docs/ui-system.md`](../docs/ui-system.md); this file is the
+capture log.
 
-Every capture in `after/`, `states/`, `sheets/` and `preferences/` comes from the **final CSS in
-this branch** — no shot here predates the last stylesheet edit. Page errors observed across all
-runs: **0**. Horizontal overflow at 90 / 100 / 120 %: **none** (`scrollWidth === clientWidth`, no
-element measured outside the viewport).
+## What was captured
+
+| Folder | Shots | Why |
+| --- | --- | --- |
+| `before/` | 8 | the six-stacked-sheet material at `3ebdf6d`: milky panels, white rim lines, accent-pill dock item, per-control glass |
+| `after/` | 9 | the same routes on the matte system, both themes, laptop / tablet / phone |
+| `states/` | 1 | the dark Settings sheet — the case that used to render as a washed-out *light* panel |
+| `preferences/` | 2 | `prefers-reduced-transparency: reduce` and `forced-colors: active` |
+
+Pairs are named identically in `before/` and `after/` so they can be diffed one-to-one
+(`dark-laptop-overview`, `light-laptop-overview`, `dark-laptop-focus`, `dark-laptop-league`,
+`light-laptop-notes`, `light-laptop-subjects`, `light-tablet-focus`, `dark-phone-overview`).
+`after/light-laptop-overview-scroll.jpg` shows the scroll column's bottom edge dissolving under the
+floating dock rather than being sliced.
+
+## Run summary
+
+| Check | Result |
+| --- | --- |
+| Routes × viewports × themes | 8 × 3 × 2 = **48** captures |
+| Page errors | **0** across all 48 |
+| Page-level overflow (`scrollWidth !== clientWidth`) | **none** at 1518 / 1366 / 1138 / 768 / 390 |
+| Scroll column vs dock overlap | **none** (column ends 18–20 px above the dock) |
+| State captures | 12 (focus ring, hover, settings, community menu, notes upload, onboarding × 2 themes) |
+| Preference captures | 10 (reduced transparency, increased contrast, forced colours, reduced motion, solid surfaces × 2 themes) |
+| Focus stops without a visible ring | **0 of 26** per theme |
+| Unnamed controls / fields | **0 / 0** |
+
+## Measured text contrast
+
+Decoded from the rendered PNGs (pure Python `zlib`+`struct`; surface = the modal pixel of the
+element's own box, text = the computed colour). Cross-checked against composited token maths.
+
+| Region | Dark | Light |
+| --- | --- | --- |
+| Page title | 15.6 | 14.1 |
+| Page subtitle / eyebrow | 6.7 | 5.1 |
+| Hero figure | 15.6 | 14.1 |
+| Card title | 15.6 | 14.1 |
+| Card secondary | 6.7 | 5.1 |
+| Task counter | 9.0 | 6.5 |
+| Dock label | 10.3 | 5.9 |
+| Brand sub-label | 6.7 | 5.1 |
+| Placeholder (computed, on the field) | 4.8 | 5.5 |
+
+The placeholder row is computed rather than sampled: a placeholder's own box includes the glyph
+pixels, which makes a modal-pixel estimate unreliable. `--sl-ink-4` is set so that it clears AA on
+the page, on a panel *and* inside a field.
+
+## Preference fallbacks (computed)
+
+| Media feature | panel background | `backdrop-filter` |
+| --- | --- | --- |
+| *(default)* | `rgba(31,33,39,.56)` / `rgba(255,255,255,.44)` | `saturate(1.06) blur(16px)` |
+| `prefers-reduced-transparency: reduce` | `rgb(29,31,37)` / `rgb(247,245,240)` | `none` |
+| `prefers-contrast: more` | `rgb(27,29,34)` / `rgb(251,250,247)` | `none` |
+| `forced-colors: active` | `rgb(255,255,255)` (system) | `none` |
+| `prefers-reduced-motion: reduce` | unchanged | unchanged (material is not motion) |
+| in-app Solid surfaces | opaque, before first paint | `none` |
 
 ## Known limitation of these images
 
-`index.html` loads Material Symbols from `fonts.googleapis.com`, which is not reachable from this
+`index.html` loads Material Symbols from `fonts.googleapis.com`, which is unreachable from this
 sandbox, so `<html>` gets the app's own `v2-noiconfont` class and glyphs render as small square
-chips. Icon shapes in these shots are **not** representative; layout, material, colour and
-typography are.
-
-## Folder contents
-
-| Folder | Shots | What it proves |
-| --- | --- | --- |
-| `before/` | 6 | The prior glossy material: `saturate(1.38) blur(24px)` panels, white `rgba(255,255,255,.7)` rim lines, corner radial sheen, WebGL on (`webgl:true`, 7 canvases, 3 shader surfaces). |
-| `after/` | 18 | Every major route, dark and light, on the matte system. |
-| `states/` | 16 | Hover (dark + light), pressed, disabled (dark + light), the custom select popover, keyboard focus ring, placeholder crops, phone 390×844 dark/light, zoom 90/100/120. |
-| `sheets/` | 1 | Light Settings sheet body — the ghosting regression case. |
-| `preferences/` | 5 | `prefers-contrast: more` (dark + light), `prefers-reduced-transparency`, `prefers-reduced-motion`, `forced-colors: active`. |
-
-## Measured before → after (computed style, dark, 1440×900)
-
-| Property | Before (`71a0342`) | After (this branch) |
-| --- | --- | --- |
-| panel `backdrop-filter` | `saturate(1.38) blur(24px)` | `saturate(1.06) blur(28px)` |
-| panel border | `rgba(211,222,245,.22)` | `rgba(216,224,242,.157)` |
-| panel shadow | `rgba(0,0,0,.3) 0 22px 48px` | `rgba(0,0,0,.26) 0 1px 2px, rgba(0,0,0,.58) 0 18px 38px` |
-| panel `background-image` | corner radial specular sheen | satin grain + broad low-intensity sheen + tint |
-| dock | `rgba(0,0,0,0)` + white rim | `rgba(0,0,0,0)` over the wash, soft lens edge |
-| active dock item | solid accent pill | `linear-gradient(170deg, …)` tinted matte |
-| WebGL surfaces / canvases | 3 / 7 | **0 / 0** (`webgl:false`) |
-
-## Text contrast measured from these PNGs
-
-Decode is pure Python (`zlib`+`struct`), luminance per sRGB; surface = 60th-percentile pixel of
-the region, extremes = the 5th/95th percentile so antialiasing cannot fake the number.
-
-| Region | Dark | Light | AA |
-| --- | --- | --- | --- |
-| Hero headline | 7.76:1 | 14.65:1 | pass |
-| Hero secondary | 5.58:1 | 5.29:1 | pass |
-| Quick-action label | 11.16:1 | 14.41:1 | pass |
-| Card body text | 6.42:1 | 5.06:1 | pass |
-| Dock label | 7.91:1 | 5.94:1 | pass |
-| Input placeholder (worst backdrop) | 4.59:1 | 5.54:1 | pass |
-
-Placeholder numbers are the computed `::placeholder` colour measured against the darkest 5 % of
-rendered pixels inside that exact field — i.e. where the translucent field overlaps the darkest
-page content it can land on, not an idealised fill.
-
-## Preference fallbacks (computed, dark 1440×900)
-
-| Media feature | dock | panel | `backdrop-filter` | grain |
-| --- | --- | --- | --- | --- |
-| *(default)* | `rgba(0,0,0,0)` | translucent matte | `saturate(1.06) blur(28px)` | on |
-| `prefers-reduced-transparency: reduce` | `rgb(23,26,33)` | `rgb(21,23,30)` | `none` | off |
-| `prefers-contrast: more` | opaque + stronger border | near-opaque | `saturate(1.08) blur(32px)` | off |
-| `forced-colors: active` | `rgb(255,255,255)` | `rgb(255,255,255)` | `none` | off |
-| `prefers-reduced-motion: reduce` | unchanged | unchanged | `saturate(1.08) blur(32px)` | on, transitions off |
+chips. **Icon shapes are not representative.** Firebase is likewise unreachable, so the league
+stays on its "No members yet / couldn't reach the league" state and messages stay on "Opening your
+league chat…". Layout, material, colour, typography and states are representative; icon artwork and
+live league content are not.
 
 ## Reproducing
 
 ```
-python3 -m http.server 8123            # this branch
-git archive 71a0342 | tar -x -C /tmp/baseline && (cd /tmp/baseline && python3 -m http.server 8124)
-node tests/liquid-glass.test.js        # material contract (no browser needed)
+python3 -m http.server 8123                        # this branch
+git archive 3ebdf6d | tar -x -C /tmp/before        # the previous material
+(cd /tmp/before && python3 -m http.server 8124)
+node tests/design-system.test.js                   # architecture contract, no browser needed
+node tests/navigation-layout.test.js
+node tests/sw-runtime.test.js
+node tests/privacy-sync.test.js
 ```
-The Puppeteer harness that produced these files lived in `/tmp/vcheck` (ephemeral, not part of
-the repo); the checks that *are* in the repo are the four files under `tests/`.
+
+The Puppeteer harness that produced these images lived in `/tmp/vqa` (ephemeral, not part of the
+repository): a seeded `localStorage`, 8 routes driven through the real dock buttons, a 3 s settle
+after `load` so the boot loader has faded, then a screenshot plus an overflow and page-error
+report per route.

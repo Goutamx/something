@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyLeague UI 9.0 — before / after</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f4f1ea;
+    --ink: #1b1c1f;
+    --muted: #5d626b;
+    --line: rgba(28, 26, 22, .14);
+    --panel: #fffdf9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #121317; --ink: #e9eaef; --muted: #949baa; --line: rgba(255,255,255,.12); --panel: #1b1d22; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 24px 72px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .eyebrow { font-size: 11px; letter-spacing: .075em; text-transform: uppercase; color: var(--muted); }
+  p.lede { color: var(--muted); margin: 10px 0 34px; max-width: 68ch; }
+  h2 { font-size: 15px; letter-spacing: -.01em; margin: 40px 0 6px; }
+  h2 span { color: var(--muted); font-weight: 400; }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 12px 0 34px;
+  }
+  figure { margin: 0; }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+  figcaption {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  figcaption b { font-weight: 600; color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 8px; }
+  ul { color: var(--muted); padding-left: 18px; }
+  code { font-size: 13px; }
+  a { color: inherit; }
+  @media (max-width: 720px) { .pair, .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">StudyLeague · build 9.0</div>
+  <h1>Matte glass, before and after</h1>
+  <p class="lede">
+    Both sides are the same application code, same seed data, same routes, same viewports and the
+    same 3&nbsp;s settle before capture. The only difference is the visual layer: six stacked
+    stylesheets and a WebGL bundle on the left, five ordered layers of CSS on the right.
+    Design rationale and measured contrast are in <code>docs/ui-system.md</code>.
+  </p>
+
+  <h2>Home <span>— dark, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="before/dark-laptop-overview.jpg" alt="Home, previous glass layer, dark theme" loading="lazy">
+      <figcaption><b>Before</b><span>rim lines, accent pill, per-control glass</span></figcaption></figure>
+    <figure><img src="after/dark-laptop-overview.jpg" alt="Home, matte glass system, dark theme" loading="lazy">
+      <figcaption><b>After</b><span>tonal steps, quiet edges, one filtered panel</span></figcaption></figure>
+  </div>
+
+  <h2>Home <span>— light, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="before/light-laptop-overview.jpg" alt="Home, previous glass layer, light theme" loading="lazy">
+      <figcaption><b>Before</b><span>milky panels, white-on-white controls</span></figcaption></figure>
+    <figure><img src="after/light-laptop-overview.jpg" alt="Home, matte glass system, light theme" loading="lazy">
+      <figcaption><b>After</b><span>off-white paper, dark primary action</span></figcaption></figure>
+  </div>
+
+  <h2>Focus &amp; Time <span>— light, tablet 768 px</span></h2>
+  <div class="pair">
+    <figure><img src="before/light-tablet-focus.jpg" alt="Focus route, previous layer, tablet light" loading="lazy">
+      <figcaption><b>Before</b></figcaption></figure>
+    <figure><img src="after/light-tablet-focus.jpg" alt="Focus route, matte system, tablet light" loading="lazy">
+      <figcaption><b>After</b></figcaption></figure>
+  </div>
+
+  <h2>Leaderboard <span>— dark, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="before/dark-laptop-league.jpg" alt="Leaderboard, previous layer, dark" loading="lazy">
+      <figcaption><b>Before</b></figcaption></figure>
+    <figure><img src="after/dark-laptop-league.jpg" alt="Leaderboard, matte system, dark" loading="lazy">
+      <figcaption><b>After</b><span>the sort tabs finally show which ranking is active</span></figcaption></figure>
+  </div>
+
+  <h2>Shared notes <span>— light, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="before/light-laptop-notes.jpg" alt="Shared notes, previous layer, light" loading="lazy">
+      <figcaption><b>Before</b></figcaption></figure>
+    <figure><img src="after/light-laptop-notes.jpg" alt="Shared notes, matte system, light" loading="lazy">
+      <figcaption><b>After</b><span>empty state spans the grid; no stranded footer</span></figcaption></figure>
+  </div>
+
+  <h2>Subjects <span>— light, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="before/light-laptop-subjects.jpg" alt="Subjects, previous layer, light" loading="lazy">
+      <figcaption><b>Before</b></figcaption></figure>
+    <figure><img src="after/light-laptop-subjects.jpg" alt="Subjects, matte system, light" loading="lazy">
+      <figcaption><b>After</b></figcaption></figure>
+  </div>
+
+  <h2>Phone <span>— dark, 390 × 844</span></h2>
+  <div class="pair">
+    <figure><img src="before/dark-phone-overview.jpg" alt="Home, previous layer, phone dark" loading="lazy">
+      <figcaption><b>Before</b></figcaption></figure>
+    <figure><img src="after/dark-phone-overview.jpg" alt="Home, matte system, phone dark" loading="lazy">
+      <figcaption><b>After</b></figcaption></figure>
+  </div>
+
+  <h2>Scroll edge under the dock <span>— light, 1366 × 768</span></h2>
+  <div class="pair">
+    <figure><img src="after/light-laptop-overview-scroll.jpg" alt="Home with the scroll column fading under the dock" loading="lazy">
+      <figcaption><b>After</b><span>the column's last rows dissolve instead of being sliced</span></figcaption></figure>
+    <figure style="display:flex;align-items:center">
+      <ul style="margin:0">
+        <li>one mask on <code>#main</code>, not a per-row effect</li>
+        <li>the dock stays a floating object</li>
+        <li>nothing is hidden behind it: the column ends above the dock</li>
+      </ul>
+    </figure>
+  </div>
+
+  <h2>States and fallbacks</h2>
+  <div class="grid2">
+    <figure><img src="states/dark-settings.jpg" alt="Settings sheet, dark theme" loading="lazy">
+      <figcaption><b>Dark settings</b><span>washed-out light panel before; flat and legible now</span></figcaption></figure>
+    <figure><img src="preferences/dark-reduced-transparency.jpg" alt="Home with reduced transparency" loading="lazy">
+      <figcaption><b>Reduced transparency</b><span>opaque roles, no blur</span></figcaption></figure>
+    <figure><img src="preferences/light-forced-colors.jpg" alt="Home in forced colours" loading="lazy">
+      <figcaption><b>Forced colours</b><span>system palette, filters off</span></figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

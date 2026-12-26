@@ -1,0 +1,1257 @@
+/* ============================================================================
+   StudyLeague — screens & composition (9.0)
+   ----------------------------------------------------------------------------
+   Route-level composition: typographic hierarchy for each page, the internal
+   rhythm of the dashboard cards, and the responsive fixes. Geometry that the
+   app's JS depends on stays in app-layout.css; this file shapes what the
+   student actually sees.
+   ========================================================================== */
+
+/* ============================================================== page header */
+.main-header {
+  padding-top: var(--sl-space-7);
+}
+
+.v2-eyebrow,
+.notes-eyebrow {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-micro);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+}
+
+.main-header h1 {
+  margin-top: 10px;
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-display);
+  font-weight: var(--sl-fw-strong);
+  letter-spacing: var(--sl-track-display);
+  line-height: 1.1;
+}
+
+.subject-subtitle {
+  margin-top: 8px;
+  max-width: 62ch;
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-body);
+  line-height: var(--sl-lh-snug);
+}
+
+/* ================================================================== the dock
+   One dock at every width. Items are quiet by default, accent-tinted when
+   selected, and the tint never becomes the only cue (the label also gains
+   weight and an aria-current marker exists in the markup). */
+#sidebar .v2-nav-item,
+#sidebar .v2-community-trigger {
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-md);
+  font-weight: var(--sl-fw-medium);
+  transition:
+    background-color var(--sl-dur-1) var(--sl-ease),
+    color var(--sl-dur-1) var(--sl-ease);
+}
+
+#sidebar .v2-nav-item:hover,
+#sidebar .v2-community-trigger:hover {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink);
+}
+
+#sidebar .v2-nav-item.is-active,
+#sidebar .v2-community-trigger.is-active {
+  background-color: var(--sl-selected-fill);
+  color: var(--sl-accent-ink);
+  font-weight: var(--sl-fw-semibold);
+  box-shadow: inset 0 0 0 1px var(--sl-selected-line);
+}
+
+[data-theme='dark'] #sidebar .v2-nav-item.is-active,
+[data-theme='dark'] #sidebar .v2-community-trigger.is-active {
+  color: color-mix(in srgb, var(--sl-accent) 44%, #ffffff);
+}
+
+#sidebar .v2-nav-item:active,
+#sidebar .v2-community-trigger:active {
+  background-color: var(--sl-pressed-fill);
+}
+
+#sidebar .v2-group + .v2-group,
+#sidebar > .v2-brand,
+#sidebar .v2-community-control,
+.v2-topbar .v2-brand {
+  border-left-color: var(--sl-line-soft);
+  border-right-color: var(--sl-line-soft);
+  border-bottom-color: var(--sl-line-soft);
+  border-top-color: var(--sl-line-soft);
+}
+
+.v2-brand-name {
+  color: var(--sl-ink);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+}
+
+.v2-brand-sub {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-micro);
+  letter-spacing: 0.03em;
+}
+
+.v2-community-menu {
+  padding: 8px;
+}
+
+#v2CommunityMenu .v2-nav-item {
+  justify-content: flex-start;
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-sm);
+}
+
+#v2CommunityMenu .v2-nav-item:hover {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink);
+}
+
+/* ================================================================ dashboard */
+
+/* Hero: the one "summary" surface. Ring, headline, bar, three figures. */
+.l5c-hero {
+  padding: var(--sl-space-5) var(--sl-space-6);
+}
+
+.l5c-ring {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--sl-line-soft);
+}
+
+/* The arc itself is an inline conic-gradient written by the app (it carries the
+   user's accent and the live percentage). We only define the hole: a quiet disc
+   with a hairline, so the arc reads as a progress band rather than a pie. */
+.l5c-ring > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background-color: var(--sl-quiet-bg);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: 50%;
+  color: var(--sl-ink);
+}
+
+#heroRingText,
+.l5c-ring span {
+  color: var(--sl-ink);
+  font-size: 1.12rem;
+  font-weight: var(--sl-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.l5c-hero .progress-text #progress-label,
+#progress-label {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-h3);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+}
+
+.progress-stats,
+#progress-stats {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+}
+
+.l5c-hero-sub,
+#heroSub {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+.progress-container {
+  height: 6px;
+}
+
+/* The three figures: label under value, divided by hairlines (from layout). */
+.l5c-hero-stat b {
+  display: block;
+  color: var(--sl-ink);
+  font-size: 1.45rem;
+  font-weight: var(--sl-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.l5c-hero-stat span {
+  display: block;
+  margin-top: 3px;
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-micro);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.l5c-hero-stat {
+  border-left-color: var(--sl-line);
+}
+
+/* Quick actions */
+.v2-quick-card {
+  padding: var(--sl-space-4) var(--sl-space-4);
+  border-radius: var(--sl-r-lg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.v2-quick-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--sl-r-sm);
+  background-color: var(--sl-hover-fill);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+}
+
+.v2-quick-t {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-body);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: -0.005em;
+}
+
+.v2-quick-s {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+.v2-quick-card:hover .v2-quick-icon {
+  color: var(--sl-accent-ink);
+  border-color: var(--sl-selected-line);
+}
+
+/* Task columns */
+.todo-column {
+  border-radius: var(--sl-r-lg);
+}
+
+.todo-title {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-h3);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+  text-transform: none;
+}
+
+.todo-stat {
+  color: var(--sl-ink-2);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--sl-r-pill);
+  border-color: var(--sl-line);
+  background-color: var(--sl-hover-fill);
+}
+
+.todo-item {
+  color: var(--sl-ink);
+}
+
+.todo-text {
+  font-size: var(--sl-fs-sm);
+}
+
+.todo-item.done .todo-text {
+  color: var(--sl-ink-3);
+}
+
+.todo-empty {
+  font-size: var(--sl-fs-sm);
+  padding: var(--sl-space-4);
+}
+
+/* Subject progress cards on Home */
+.subject-card {
+  padding: var(--sl-space-4);
+  border-radius: var(--sl-r-lg);
+}
+
+.subject-card .title,
+.subject-card h4 {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-body);
+  font-weight: var(--sl-fw-semibold);
+}
+
+.subject-card .progress-meta,
+.subject-card .small-label {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+.subject-card .badge {
+  color: var(--sl-ink-2);
+}
+
+/* Time insights */
+.insights-card .insights-header {
+  color: var(--sl-ink);
+}
+
+.insights-card .rows {
+  color: var(--sl-ink-2);
+}
+
+.insights-card .row,
+.insights-card .insight-row {
+  border-top: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.insights-card .spark,
+.insights-card .insight-spark {
+  color: var(--sl-accent-ink);
+}
+
+.insights-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+  min-width: 0;
+}
+
+/* ================================================================== subjects */
+.v2-page-head h3,
+.v2-page-head h2 {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-h2);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+}
+
+.v2-page-head p {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+}
+
+.v2-count {
+  color: var(--sl-ink-3);
+}
+
+.v2-subject {
+  padding: var(--sl-space-4);
+  border-radius: var(--sl-r-lg);
+}
+
+.v2-subject-name {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-body);
+  font-weight: var(--sl-fw-semibold);
+}
+
+.v2-subject-icon {
+  color: var(--sl-ink-3);
+}
+
+.v2-subject-pct {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+  font-weight: var(--sl-fw-medium);
+}
+
+.v2-bar {
+  height: 5px;
+}
+
+.v2-chip {
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-sm);
+  background-color: var(--sl-hover-fill);
+  border-color: var(--sl-line-soft);
+  font-size: var(--sl-fs-xs);
+}
+
+.v2-chip:hover {
+  color: var(--sl-ink);
+  border-color: var(--sl-line);
+}
+
+.v2-muted-note {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+/* ===================================================================== focus */
+.timer-time,
+#timerDisplay {
+  color: var(--sl-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: -0.02em;
+}
+
+.timer-mode,
+#timerModeLabel {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+}
+
+.timer-ring circle,
+.timer-ring svg {
+  color: var(--sl-track);
+}
+
+.timer-controls .btn {
+  border-radius: var(--sl-r-md);
+}
+
+.timer-controls .btn.danger {
+  /* Skip is destructive but secondary to Start: muted, never a red block. */
+  background-color: var(--sl-danger-soft);
+}
+
+.preset-row .preset {
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-xs);
+  border-radius: var(--sl-r-pill);
+  border-color: var(--sl-line);
+  background-color: var(--sl-hover-fill);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-row .preset:hover {
+  color: var(--sl-ink);
+  border-color: var(--sl-line-strong);
+}
+
+/* Weekly bars: thin columns, muted fill, today in accent. */
+.mini-bars {
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 5px;
+  height: 54px;
+  padding-bottom: 1px;
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+.mini-bar {
+  flex: 0 0 26px;
+  background-color: var(--sl-track);
+  border-radius: 5px 5px 2px 2px;
+  border: 0;
+  min-height: 4px;
+}
+
+.mini-bar.today {
+  background-color: var(--sl-accent);
+}
+
+/* Session history */
+.history-item {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.history-item:last-child {
+  border-bottom: 0;
+}
+
+.history-item .muted,
+.history-item small,
+.history-item .history-meta {
+  color: var(--sl-ink-3);
+}
+
+/* Focus settings rows: label left, stepper right, never a wrapped label. */
+.settings-grid .settings-row,
+.settings-row {
+  border-color: var(--sl-line-soft);
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.settings-row > .label,
+.settings-row .label,
+.settings-row > label {
+  color: var(--sl-ink-2);
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+/* Only a bare field in the row is narrowed: the app wraps number inputs in a
+   .cnum stepper whose input reserves 40px of padding on each side for the
+   +/- buttons, so it must keep its own width. */
+.settings-row > .input,
+.settings-row > input.input {
+  flex: 0 0 auto;
+  width: 92px;
+  text-align: center;
+}
+
+.settings-row .cnum input {
+  width: 116px;
+  min-width: 116px;
+}
+
+.cnum {
+  border-radius: var(--sl-r-sm);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  background-color: var(--sl-control-bg);
+  overflow: hidden;
+}
+
+.cnum-btn {
+  color: var(--sl-ink-2);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.cnum-btn:hover {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink);
+}
+
+.cnum input {
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+.cnum {
+  border-radius: var(--sl-r-sm);
+  color: var(--sl-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cnum-btn {
+  border-color: var(--sl-control-line);
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-xs);
+  background-color: var(--sl-control-bg);
+}
+
+.stat-box {
+  color: var(--sl-ink);
+  background-color: var(--sl-hover-fill);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: var(--sl-r-md);
+  padding: var(--sl-space-3);
+}
+
+.stat-box .progress-text {
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.stat-box .progress-stats {
+  color: var(--sl-ink);
+  font-weight: var(--sl-fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-box b,
+.stat-box strong {
+  color: var(--sl-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================================================================== exams */
+.exam-toolbar .input,
+.exam-toolbar .btn {
+  border-radius: var(--sl-r-md);
+}
+
+.exam-card {
+  border-radius: var(--sl-r-lg);
+  padding: var(--sl-space-3) var(--sl-space-4);
+}
+
+.exam-card .exam-title,
+.exam-card h4 {
+  color: var(--sl-ink);
+  font-weight: var(--sl-fw-medium);
+}
+
+.sl-exam-picker-btn {
+  border-radius: var(--sl-r-md);
+  background-color: var(--sl-control-bg);
+  border-color: var(--sl-control-line);
+  color: var(--sl-ink);
+}
+
+.sl-exam-pick-row {
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-xs);
+}
+
+.sl-exam-pick-row:hover {
+  background-color: var(--sl-hover-fill);
+}
+
+.sl-exam-picker-foot {
+  border-top-color: var(--sl-line-soft);
+}
+
+/* ==================================================================== league */
+.league-row {
+  gap: var(--sl-space-2);
+}
+
+.league-row label {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+.league-status {
+  line-height: var(--sl-lh-snug);
+}
+
+.league-sort {
+  gap: 4px;
+}
+
+/* A segmented sort is one control: the track is quiet, the chosen segment is a
+   real surface with ink weight behind it. Colour is never the only signal —
+   weight and elevation change too. */
+.league-sort {
+  gap: 2px;
+}
+.league-sort-btn {
+  border-radius: var(--sl-r-pill);
+  font-size: var(--sl-fs-xs);
+  color: var(--sl-ink-3);
+  font-weight: 500;
+  transition: background-color var(--sl-dur-1) var(--sl-ease),
+              color var(--sl-dur-1) var(--sl-ease);
+}
+.league-sort-btn:hover {
+  color: var(--sl-ink);
+  background-color: var(--sl-hover-fill);
+}
+.league-sort-btn.is-active,
+.league-sort-btn.active,
+.league-sort-btn[aria-pressed='true'] {
+  color: var(--sl-ink);
+  font-weight: 650;
+  background-color: var(--sl-control-bg);
+  box-shadow: inset 0 0 0 var(--sl-hair) var(--sl-line), var(--sl-control-shadow);
+}
+.league-sort-btn.is-active:hover,
+.league-sort-btn.active:hover,
+.league-sort-btn[aria-pressed='true']:hover {
+  background-color: var(--sl-control-bg);
+}
+
+/* The board is dense data: it always scrolls inside its own frame rather than
+   pushing the page sideways on a phone. */
+.league-table-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--sl-r-lg);
+  padding: 2px;
+}
+
+.league-table {
+  min-width: 620px;
+}
+
+.league-table thead th {
+  color: var(--sl-ink-3);
+  padding-block: 10px;
+}
+
+.league-table tbody td {
+  color: var(--sl-ink-2);
+  padding-block: 11px;
+}
+
+.league-updated {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+}
+
+/* ================================================================== activity */
+.feed-list .activity-item,
+.activity-item {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.activity-item:last-child {
+  border-bottom: 0;
+}
+
+.activity-item .act-preview,
+.activity-item .act-lead {
+  color: var(--sl-ink-2);
+}
+
+.activity-item .act-preview b,
+.activity-item .act-lead b {
+  color: var(--sl-ink);
+  font-weight: var(--sl-fw-medium);
+}
+
+.act-num {
+  color: var(--sl-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-feed-day,
+.sl-feed-group {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-micro);
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+}
+
+/* ===================================================================== notes */
+.notes-head {
+  gap: var(--sl-space-3);
+}
+
+.notes-h3 {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-h2);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+}
+
+.notes-sub {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+}
+
+.sn-tabsrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sl-space-3);
+  padding: var(--sl-space-2) 0;
+  background: none;
+  border: 0;
+}
+
+.sn-tabs:empty {
+  display: none;
+}
+
+.sn-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--sl-r-md);
+  background-color: var(--sl-hover-fill);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+.sn-tab,
+.sl-tab {
+  border-radius: var(--sl-r-sm);
+  color: var(--sl-ink-2);
+  border-color: transparent;
+  background-color: transparent;
+  font-size: var(--sl-fs-xs);
+  padding: 6px 10px;
+}
+
+.sn-tab.is-active,
+.sl-tab.is-active,
+.sn-tab[aria-selected='true'] {
+  background-color: var(--sl-selected-fill);
+  color: var(--sl-accent-ink);
+  box-shadow: inset 0 0 0 1px var(--sl-selected-line);
+}
+
+[data-theme='dark'] .sn-tab.is-active,
+[data-theme='dark'] .sl-tab.is-active {
+  color: color-mix(in srgb, var(--sl-accent) 44%, #ffffff);
+}
+
+.sn-search {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.cselect {
+  min-width: 150px;
+}
+
+.cselect-btn {
+  border-radius: var(--sl-r-md);
+}
+
+.cselect-menu {
+  border-radius: var(--sl-r-lg);
+  padding: 6px;
+}
+
+.note-card {
+  border-radius: var(--sl-r-lg);
+}
+
+.note-card h4,
+.note-card .note-title {
+  color: var(--sl-ink);
+  font-weight: var(--sl-fw-semibold);
+}
+
+.note-card p,
+.note-card .note-body {
+  color: var(--sl-ink-2);
+  font-size: var(--sl-fs-sm);
+}
+
+.sn-foot {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-xs);
+  border-top: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+/* ================================================================== messages
+   The composer must stay reachable on every height; the transcript scrolls. */
+.sl-msgr {
+  border-radius: var(--sl-r-xl);
+  overflow: hidden;
+}
+
+.sl-rail {
+  background-color: var(--sl-quiet-bg);
+  border-right: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+.sl-rail-head,
+.sl-thr-head {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink);
+}
+
+.sl-thr-search,
+.sl-search {
+  border-radius: var(--sl-r-md);
+}
+
+.sl-person {
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-sm);
+}
+
+.sl-person:hover {
+  background-color: var(--sl-hover-fill);
+}
+
+.sl-person.is-active,
+.sl-person[aria-current='true'] {
+  background-color: var(--sl-selected-fill);
+  color: var(--sl-ink);
+}
+
+.sl-thread-msgs,
+.sl-msgs {
+  background-color: transparent;
+}
+
+.sl-bub {
+  background-color: var(--sl-control-bg);
+  color: var(--sl-ink);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: var(--sl-r-lg);
+}
+
+.sl-msg.is-me .sl-bub,
+.sl-bub.is-me {
+  background-color: var(--sl-selected-fill);
+  border-color: var(--sl-selected-line);
+  color: var(--sl-ink);
+}
+
+.sl-msg-meta,
+.sl-day,
+.sl-stamp {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-micro);
+}
+
+.sl-day {
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+}
+
+.sl-composer {
+  border-top: var(--sl-hair) solid var(--sl-line);
+  background-color: var(--sl-quiet-bg);
+  padding: var(--sl-space-3);
+}
+
+.sl-composer .input,
+.sl-composer textarea,
+#slMsgInput {
+  border-radius: var(--sl-r-lg);
+}
+
+.sl-send {
+  border-radius: var(--sl-r-md);
+}
+
+.sl-rail-empty {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+}
+
+.sl-sheet {
+  border-radius: var(--sl-r-2xl) var(--sl-r-2xl) 0 0;
+}
+
+.sl-toast {
+  border-radius: var(--sl-r-lg);
+}
+
+.sl-code-chip,
+.sl-mono-chip {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink-2);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: var(--sl-r-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================== dialogs, settings, forms */
+.modal-header {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+.modal-title {
+  color: var(--sl-ink);
+  font-size: var(--sl-fs-h3);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-title);
+}
+
+.close-btn {
+  color: var(--sl-ink-3);
+}
+
+.close-btn:hover {
+  color: var(--sl-ink);
+}
+
+.settings-section {
+  border-radius: var(--sl-r-lg);
+  border-color: var(--sl-line-soft);
+  background-color: var(--sl-quiet-bg);
+}
+
+.settings-section h4,
+.settings-section .settings-section-title {
+  color: var(--sl-ink-3);
+}
+
+.settings-row {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+}
+
+.settings-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-check,
+.reg-subject,
+.cfg-subject-check + label {
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-sm);
+}
+
+.reg-subjects {
+  background-color: var(--sl-quiet-bg);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: var(--sl-r-lg);
+  padding: var(--sl-space-3);
+}
+
+.reg-subject:hover,
+.settings-check:hover {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink);
+}
+
+.accent-dot {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--sl-line);
+}
+
+.accent-dot.is-active {
+  box-shadow: 0 0 0 2px var(--sl-bg), 0 0 0 4px var(--sl-accent);
+}
+
+.danger-zone {
+  border: var(--sl-hair) solid var(--sl-danger-line);
+  border-radius: var(--sl-r-lg);
+  background-color: var(--sl-danger-soft);
+}
+
+/* Onboarding: the first thing a new student sees. Calm, one column, obvious
+   primary action. */
+#regModal .modal-content {
+  border-radius: var(--sl-r-2xl);
+}
+
+#regModal .league-status {
+  color: var(--sl-ink-3);
+}
+
+#regModal .league-status b {
+  color: var(--sl-ink);
+}
+
+/* ================================================================ responsive */
+
+/* Tablet: the dock keeps its own band, cards go single-column where they were
+   cramped, and the notes toolbar wraps instead of overflowing. */
+@media (min-width: 701px) and (max-width: 1179px) {
+  .main-header h1 {
+    font-size: 1.85rem;
+  }
+
+  .l5c-hero {
+    padding: var(--sl-space-5);
+  }
+
+  .l5c-hero-stat b {
+    font-size: 1.25rem;
+  }
+}
+
+/* Phone */
+@media (max-width: 700px) {
+  .main-header {
+    padding-top: var(--sl-space-6);
+  }
+
+  .main-header h1 {
+    font-size: 1.7rem;
+    letter-spacing: -0.018em;
+  }
+
+  .subject-subtitle {
+    font-size: var(--sl-fs-sm);
+  }
+
+  .l5c-hero {
+    padding: var(--sl-space-4);
+    border-radius: var(--sl-r-lg);
+  }
+
+  /* The hero ring drops out of the inline row on phones so the numbers get the
+     full width instead of being squeezed into three narrow columns. */
+  .l5c-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .l5c-hero-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: var(--sl-space-4);
+    border-top: var(--sl-hair) solid var(--sl-line-soft);
+    padding-top: var(--sl-space-3);
+  }
+
+  .l5c-hero-stat {
+    padding-inline: var(--sl-space-3);
+  }
+
+  .l5c-hero-stat:first-child {
+    padding-left: 0;
+  }
+
+  .l5c-hero-stat b {
+    font-size: 1.2rem;
+  }
+
+  .l5c-hero-stat span {
+    font-size: 0.66rem;
+  }
+
+  .v2-quick-card {
+    padding: var(--sl-space-3);
+  }
+
+  .v2-quick-card .v2-quick-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .todo-board,
+  .overview-grid,
+  .v2-grid,
+  .focus-grid,
+  .l5c-split,
+  .notes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: var(--sl-space-4);
+    border-radius: var(--sl-r-lg);
+  }
+
+  /* Notes toolbar: search and sort share a row, tabs scroll if needed. */
+  .sn-tabsrow {
+    gap: var(--sl-space-2);
+  }
+
+  .sn-search {
+    flex: 1 1 100%;
+  }
+
+  .cselect {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .sn-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+
+  /* Dock labels stay on one line; the dock height must not change between
+     routes or the content reserve is wrong. */
+  #sidebar .v2-nav-item span,
+  #sidebar .v2-community-trigger span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sn-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Insights rows stack instead of pushing the card wider than the screen. */
+  .insights-row,
+  .insights-card .rows,
+  .rows {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .insights-card .row,
+  .insights-card .insight-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .league-table {
+    min-width: 560px;
+  }
+
+  .modal-content,
+  .settings-content {
+    border-radius: var(--sl-r-2xl) var(--sl-r-2xl) 0 0;
+    max-height: 88dvh;
+  }
+
+  .settings-grid .settings-row {
+    flex-wrap: wrap;
+    gap: var(--sl-space-2);
+  }
+
+  .timer-time {
+    font-size: 3rem;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .l5c-hero-stat b {
+    font-size: 1.05rem;
+  }
+
+  .l5c-hero-stat span {
+    font-size: 0.62rem;
+  }
+
+  .main-header h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Wide desktop: the dock also carries brand and account controls, so keep its
+   internal typography slightly quieter than the page. */
+@media (min-width: 1180px) {
+  #sidebar .v2-nav-item,
+  #sidebar .v2-community-trigger {
+    font-size: var(--sl-fs-sm);
+  }
+}
+
+/* ============================================================ print / motion */
+@media (prefers-reduced-motion: reduce) {
+  #sidebar .v2-nav-item,
+  #sidebar .v2-community-trigger {
+    transition: none;
+  }
+}
+
+@media print {
+  body::before,
+  #sidebar,
+  .v2-topbar {
+    display: none !important;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+}
+
+/* ---------------------------------------------------------------- boot
+   The boot screen is the first thing a student sees, so it is a deliberate
+   surface: a page-coloured veil that fades out, not a logo floating over a
+   half-drawn page. It is never translucent — there is nothing behind it yet.
+   ---------------------------------------------------------------------- */
+#app-loader {
+  background: var(--sl-bg);
+}
+#app-loader .loader-center {
+  gap: 14px;
+}
+#app-loader .loader-logo {
+  width: 132px;
+  filter: drop-shadow(0 6px 18px var(--sl-shadow-lift));
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-loader .loader-logo { animation: none; }
+}
+
+/* The notes list is a two-up card grid. Its empty/loading state is a single
+   message, so it must span the grid rather than sit in the first column and
+   read like a half-drawn card. */
+.notes-grid > .todo-empty:only-child,
+.notes-grid > .sl-empty:only-child {
+  grid-column: 1 / -1;
+}
+
+/* An empty "Top contributors" strip is a stranded label over a rule. Show the
+   footer only when the league actually has contributors to list. */
+.sn-foot:has(#snContributors:empty) {
+  display: none;
+}

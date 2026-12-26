@@ -1,0 +1,666 @@
+/* ============================================================================
+   StudyLeague — components (9.0)
+   ----------------------------------------------------------------------------
+   Every control in the app. Rules of the material:
+
+   • Primary action is monochrome and inverted, not blue. In the dark theme the
+     primary button is a soft light neutral with dark ink; in the light theme it
+     is near-black with warm off-white ink. Blue is spent on state, not on
+     shouting.
+   • Secondary/quiet buttons sit on the control surface with a hairline edge.
+   • Destructive actions are quiet by default (tinted ink + hairline) so they
+     never compete with the primary action of the page.
+   • Hover / focus / selected / pressed / disabled all derive from the same
+     tokens, so they feel related without being identical.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------- base */
+a {
+  color: var(--sl-accent-ink);
+  text-decoration-color: var(--sl-accent-line);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--sl-ink);
+  font-family: var(--sl-font);
+  letter-spacing: var(--sl-track-title);
+  line-height: var(--sl-lh-tight);
+}
+
+h1 {
+  font-weight: var(--sl-fw-strong);
+  letter-spacing: var(--sl-track-display);
+}
+
+h2,
+h3 {
+  font-weight: var(--sl-fw-semibold);
+}
+
+b,
+strong {
+  font-weight: var(--sl-fw-semibold);
+}
+
+/* --------------------------------------------------------------- focus ring
+   One visible ring everywhere, drawn with a halo so it survives a busy
+   backdrop. Never removed without a replacement. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+  border-radius: var(--sl-r-xs);
+}
+
+.input:focus-visible,
+.todo-input-row input:focus-visible,
+.notes-textarea:focus-visible,
+.cselect-btn:focus-visible,
+.btn:focus-visible,
+.v2-nav-item:focus-visible,
+.v2-community-trigger:focus-visible {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
+/* Fields get a halo instead of an outline so the caret keeps its edge. */
+.input:focus,
+.todo-input-row input:focus,
+.notes-textarea:focus,
+.sn-search:focus,
+.focus-target-input:focus,
+.cselect-btn:focus-visible,
+.cnum-btn:focus-visible {
+  border-color: var(--sl-focus);
+  box-shadow: 0 0 0 3px var(--sl-focus-halo);
+  outline: none;
+}
+
+/* ================================================================ buttons */
+.btn,
+.todo-add-btn,
+.view-btn,
+.save-notes-btn,
+button.btn,
+.sl-send,
+.sn-upload,
+.league-sort-btn,
+.seg-btn,
+.cnum-btn,
+.icon-btn,
+.v2-icon-btn,
+.close-btn,
+.settings-btn,
+.v2-menu-btn,
+.preset,
+.v2-chip,
+.sl-sign-chip {
+  font-family: var(--sl-font);
+  font-weight: var(--sl-fw-medium);
+  letter-spacing: 0;
+  border-radius: var(--sl-r-md);
+  border: var(--sl-hair) solid var(--sl-control-line);
+  background-color: var(--sl-control-bg);
+  color: var(--sl-ink);
+  box-shadow: var(--sl-control-shadow);
+  transition:
+    background-color var(--sl-dur-1) var(--sl-ease),
+    border-color var(--sl-dur-1) var(--sl-ease),
+    color var(--sl-dur-1) var(--sl-ease),
+    box-shadow var(--sl-dur-1) var(--sl-ease),
+    transform var(--sl-dur-1) var(--sl-ease);
+}
+
+.btn:hover,
+.todo-add-btn:hover,
+.view-btn:hover,
+.save-notes-btn:hover,
+.sl-send:hover,
+.sn-upload:hover,
+.league-sort-btn:hover,
+.seg-btn:hover,
+.cnum-btn:hover,
+.icon-btn:hover,
+.v2-icon-btn:hover,
+.close-btn:hover,
+.settings-btn:hover,
+.preset:hover,
+.v2-chip:hover,
+.sl-sign-chip:hover {
+  background-color: var(--sl-control-bg-hover);
+  border-color: var(--sl-control-line-hover);
+  color: var(--sl-ink);
+}
+
+.btn:active,
+.todo-add-btn:active,
+.view-btn:active,
+.cnum-btn:active,
+.preset:active,
+.v2-chip:active {
+  background-color: var(--sl-pressed-fill);
+  transform: translateY(0.5px);
+}
+
+/* Primary: at most one per screen, and it is monochrome — never blue.
+   The plain `.btn` the app ships in 19 places is a *quiet* control; only the
+   real commitment actions are inverted, so the page keeps a single focal
+   action instead of five competing ones. */
+.todo-add-btn,
+.sl-send,
+.save-notes-btn,
+.sn-upload,
+#regSave,
+#startPauseBtn,
+.btn.primary {
+  background-color: var(--sl-primary-bg);
+  background-image: none;
+  color: var(--sl-primary-ink);
+  border-color: var(--sl-primary-line);
+  box-shadow: var(--sl-primary-shadow);
+}
+
+.todo-add-btn:hover,
+.sl-send:hover,
+.save-notes-btn:hover,
+.sn-upload:hover,
+#regSave:hover,
+#startPauseBtn:hover,
+.btn.primary:hover {
+  background-color: var(--sl-primary-bg-hover);
+  color: var(--sl-primary-ink);
+  border-color: var(--sl-primary-line);
+}
+
+.todo-add-btn:active,
+.sl-send:active,
+#regSave:active,
+#startPauseBtn:active,
+.btn.primary:active {
+  background-color: var(--sl-primary-bg-active);
+  color: var(--sl-primary-ink);
+}
+
+/* The timer's Start becomes Pause/Resume; it stays the primary of that card. */
+#startPauseBtn.is-running {
+  background-color: var(--sl-primary-bg);
+  color: var(--sl-primary-ink);
+}
+
+/* Secondary: quiet, on the control surface. */
+.btn.secondary,
+.btn.subtle,
+.btn.ghost,
+.view-btn,
+.seg-btn,
+.league-sort-btn {
+  background-color: var(--sl-control-bg);
+  color: var(--sl-ink);
+}
+
+/* Destructive: quiet by default. It earns colour only on hover/focus, and even
+   then it is a muted brick tone rather than a traffic-light red. */
+.btn.danger {
+  background-color: var(--sl-danger-soft);
+  color: var(--sl-danger);
+  border-color: var(--sl-danger-line);
+  box-shadow: none;
+}
+
+.btn.danger:hover {
+  background-color: color-mix(in srgb, var(--sl-danger) 18%, transparent);
+  color: var(--sl-danger);
+  border-color: var(--sl-danger);
+}
+
+/* Selected segment / sort / chip: accent tint, never a solid accent block. */
+.seg-btn.is-active,
+.seg-btn.active,
+.league-sort-btn.is-active,
+.league-sort-btn.active,
+.v2-chip.is-active,
+.preset.is-active,
+.preset.active,
+.view-btn.active,
+.view-btn.is-active,
+.icon-toggle.active,
+.seg-btn[aria-pressed='true'] {
+  background-color: var(--sl-selected-fill);
+  background-image: none;
+  border-color: var(--sl-selected-line);
+  color: var(--sl-accent-ink);
+  font-weight: var(--sl-fw-semibold);
+  box-shadow: none;
+}
+
+[data-theme='dark'] .seg-btn.is-active,
+[data-theme='dark'] .seg-btn.active,
+[data-theme='dark'] .league-sort-btn.is-active,
+[data-theme='dark'] .league-sort-btn.active,
+[data-theme='dark'] .v2-chip.is-active,
+[data-theme='dark'] .preset.is-active,
+[data-theme='dark'] .view-btn.active,
+[data-theme='dark'] .icon-toggle.active,
+[data-theme='dark'] .seg-btn[aria-pressed='true'] {
+  color: color-mix(in srgb, var(--sl-accent) 46%, #ffffff);
+}
+
+/* Icon buttons: circular, quiet, no glass of their own. */
+.icon-btn,
+.v2-icon-btn,
+.close-btn,
+.settings-btn,
+.v2-menu-btn {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--sl-ink-2);
+  border-radius: var(--sl-r-sm);
+}
+
+.icon-btn:hover,
+.v2-icon-btn:hover,
+.close-btn:hover,
+.settings-btn:hover,
+.v2-menu-btn:hover {
+  background-color: var(--sl-hover-fill);
+  border-color: transparent;
+  color: var(--sl-ink);
+}
+
+/* Disabled: colour and cursor, plus one non-colour cue (opacity + no shadow). */
+.btn:disabled,
+.btn[disabled],
+.btn[aria-disabled='true'],
+.todo-add-btn:disabled,
+.sl-send:disabled,
+.cnum-btn:disabled {
+  opacity: var(--sl-disabled-opacity);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Buttons must never be the only thing carrying meaning: `disabled` also
+   removes hover feedback. */
+.btn:disabled:hover,
+.todo-add-btn:disabled:hover {
+  background-color: inherit;
+}
+
+/* =============================================================== segmented */
+.seg-group,
+.v2-tabs,
+.sn-tabs,
+.league-sort,
+.session-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--sl-r-md);
+  background-color: var(--sl-hover-fill);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+}
+
+.seg-group .seg-btn,
+.v2-tabs .seg-btn,
+.league-sort .league-sort-btn,
+.sn-tabs .sn-tab {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* ================================================================== inputs */
+.input,
+select.input,
+textarea.input,
+.todo-input-row input,
+.notes-textarea,
+.sn-search,
+.focus-target-input {
+  font-family: var(--sl-font);
+  font-size: var(--sl-fs-body);
+  color: var(--sl-ink);
+  border-radius: var(--sl-r-md);
+}
+
+/* A chevron drawn once, as an SVG mask so it can take the theme's ink colour
+   (a background-image can't inherit a currentColor). */
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: none;
+}
+
+select.input,
+.cselect-btn {
+  position: relative;
+}
+
+select.input {
+  --sl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23888f9e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: var(--sl-chevron);
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 12px;
+}
+
+[data-theme='dark'] select.input {
+  --sl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23a7aebd' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ========================================================= native controls
+   Checkboxes and radios keep their native affordance (a checked state is never
+   conveyed by colour alone). */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--sl-accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
+/* Toggles (settings). Track uses state tokens; the knob stays solid. */
+.toggle,
+.toggle-row .toggle {
+  background-color: var(--sl-track);
+}
+
+.toggle.is-on,
+.toggle[aria-checked='true'],
+.toggle-row .toggle.is-on {
+  background-color: var(--sl-accent);
+}
+
+/* ================================================================ progress
+   Progress is the one place the accent is allowed to be a solid fill; it is a
+   thin bar, not a button. */
+.progress-bar,
+#todayProgressBar,
+.v2-bar > i,
+.mini-bar > i,
+.bar > i,
+.score-bar > i,
+.track > i,
+.progress-fill {
+  background-color: var(--sl-accent);
+  background-image: none;
+  border-radius: var(--sl-r-pill);
+}
+
+.progress-container,
+.v2-bar,
+.mini-bar,
+.bar,
+.track,
+.score-bar {
+  background-color: var(--sl-track);
+  border-radius: var(--sl-r-pill);
+  box-shadow: none;
+}
+
+.circle .progress,
+.l5c-ring circle.progress,
+.timer-ring .progress {
+  stroke: var(--sl-accent);
+}
+
+.circle .track,
+.l5c-ring circle.track,
+.timer-ring .track {
+  stroke: var(--sl-track);
+}
+
+/* ==================================================================== chips */
+.pill,
+.badge,
+.v2-count,
+.todo-stat,
+.act-num,
+.act-label,
+.subject-progress,
+.v2-chip,
+.streak-pill,
+.sl-feed-count {
+  background-color: var(--sl-hover-fill);
+  color: var(--sl-ink-2);
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: var(--sl-r-pill);
+  font-weight: var(--sl-fw-medium);
+}
+
+.badge,
+.subject-progress,
+.v2-subject-pct {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================ avatars */
+.v2-av-glyph,
+.sl-mono,
+.sl-person .mono,
+.avatar {
+  color: #fff;
+  border-radius: 50%;
+  font-weight: var(--sl-fw-semibold);
+}
+
+/* ============================================================ status text */
+.league-status {
+  color: var(--sl-ink-3);
+  font-size: var(--sl-fs-sm);
+}
+
+.league-status.ok {
+  color: var(--sl-success);
+}
+
+.league-status.err,
+.league-status.error {
+  color: var(--sl-danger);
+}
+
+/* Status is never carried by colour alone: prefix marks are drawn in CSS. */
+.league-status.err::before,
+.league-status.error::before {
+  content: '!';
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sl-ink-invert);
+  background: var(--sl-danger);
+  vertical-align: 1px;
+}
+
+.league-status.ok::before {
+  content: '\2713';
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+/* ================================================================== tables
+   Dense data stays on a stable body with tabular numerals. */
+.league-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.league-table thead th {
+  font-size: var(--sl-fs-micro);
+  font-weight: var(--sl-fw-semibold);
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+  border-bottom: var(--sl-hair) solid var(--sl-line);
+}
+
+.league-table tbody td {
+  border-bottom: var(--sl-hair) solid var(--sl-line-soft);
+  color: var(--sl-ink-2);
+}
+
+.league-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.league-table tbody td:first-child,
+.league-table tbody th[scope='row'] {
+  color: var(--sl-ink);
+}
+
+/* ================================================================ lists */
+.todo-item,
+.history-item,
+.feed-list > *,
+.activity-item,
+.settings-row,
+.settings-section,
+.inbox-item,
+.sl-msg,
+.note-card {
+  border-color: var(--sl-line-soft);
+}
+
+.todo-item {
+  background-color: transparent;
+  border: var(--sl-hair) solid var(--sl-line-soft);
+  border-radius: var(--sl-r-md);
+}
+
+.todo-item:hover {
+  background-color: var(--sl-hover-fill);
+  border-color: var(--sl-line);
+}
+
+.todo-item.done .todo-text {
+  color: var(--sl-ink-3);
+}
+
+/* =========================================================== empty / load */
+.todo-empty,
+.sl-empty,
+.sl-rail-empty,
+.welcome-message,
+.empty-state,
+.v2-muted-note,
+.v2-muted {
+  color: var(--sl-ink-3);
+}
+
+.todo-empty,
+.sl-empty,
+.empty-state,
+.welcome-message {
+  background-color: var(--sl-hover-fill);
+  border: var(--sl-hair) dashed var(--sl-line-strong);
+  border-radius: var(--sl-r-lg);
+  color: var(--sl-ink-3);
+}
+
+.skeleton,
+.sk-line,
+.sk-block {
+  background-image: linear-gradient(
+    90deg,
+    var(--sl-hover-fill) 0%,
+    color-mix(in srgb, var(--sl-ink-3) 14%, transparent) 50%,
+    var(--sl-hover-fill) 100%
+  );
+  background-size: 220% 100%;
+  border-radius: var(--sl-r-sm);
+  animation: sl-skeleton 1.5s var(--sl-ease) infinite;
+}
+
+@keyframes sl-skeleton {
+  0% { background-position: 130% 0; }
+  100% { background-position: -30% 0; }
+}
+
+/* ============================================================ small labels */
+.v2-eyebrow,
+.notes-eyebrow,
+.small-label,
+.card-title,
+.settings-section h4,
+.todo-title,
+.legend {
+  letter-spacing: var(--sl-track-label);
+  text-transform: uppercase;
+  font-size: var(--sl-fs-micro);
+  font-weight: var(--sl-fw-semibold);
+  color: var(--sl-ink-3);
+}
+
+/* Card titles carry an icon; keep the line-height sane next to it. */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ================================================================ motion */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .sk-line,
+  .sk-block {
+    animation: none;
+  }
+  .btn,
+  .todo-add-btn,
+  .v2-chip,
+  .preset,
+  .icon-btn,
+  .v2-icon-btn,
+  .close-btn,
+  .settings-btn,
+  .input,
+  .cselect-btn {
+    transition: none;
+  }
+  .btn:active,
+  .todo-add-btn:active,
+  .cnum-btn:active {
+    transform: none;
+  }
+}
+
+/* In-app "reduce motion" switch (Settings) must do the same thing. */
+body.no-motion .skeleton,
+body.no-motion .sk-line,
+body.no-motion .sk-block {
+  animation: none;
+}
+
+body.no-motion .btn,
+body.no-motion .todo-add-btn,
+body.no-motion .v2-chip,
+body.no-motion .preset,
+body.no-motion .icon-btn,
+body.no-motion .input {
+  transition: none;
+}
