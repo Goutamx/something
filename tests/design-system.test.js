@@ -152,7 +152,38 @@ assert.ok(/:focus-visible/.test(surfaces) && /outline:\s*2px solid var\(--lz-foc
 assert.ok(/outline-offset:\s*2px/.test(surfaces), 'the ring clears the control edge');
 assert.ok(/\.l5c-ring|\.progress-container/.test(screens), 'progress is drawn, not implied');
 
-// ------------------------------------------------------- 7. offline shell truth
+// --------------------------------------------------------- 7. the paper grid
+// One blueprint behind everything: 64 px lines with a heavier line every 256 px.
+// It has to be tokenised, it has to live on the scrolling column, and print has
+// to drop it — a grid that survives a print job is a screenshot, not a design.
+const SURFACES = stripComments(read('ui/surfaces.css'));
+const TOKENS = stripComments(read('ui/tokens.css'));
+
+assert.match(TOKENS, /--lz-grid-minor:\s*\S+/, 'minor grid line is a token');
+assert.match(TOKENS, /--lz-grid-major:\s*\S+/, 'major grid line is a token');
+assert.match(TOKENS, /--lz-grid-step:\s*64px/, 'the minor step is 64 px');
+assert.match(TOKENS, /--lz-grid-major-step:\s*256px/, 'the major step is 256 px');
+
+const darkTokens = TOKENS.slice(TOKENS.indexOf("[data-theme='dark']"), TOKENS.indexOf("[data-theme='light']"));
+const lightTokens = TOKENS.slice(TOKENS.indexOf("[data-theme='light']"));
+for (const [name, block] of [['dark', darkTokens], ['light', lightTokens]]) {
+  assert.match(block, /--lz-grid-minor:\s*rgba\(/, `${name} defines the minor grid as ink at alpha`);
+  assert.match(block, /--lz-grid-major:\s*rgba\(/, `${name} defines the major grid as ink at alpha`);
+}
+
+const mainRule = SURFACES.slice(SURFACES.indexOf('#main {'), SURFACES.indexOf('}', SURFACES.indexOf('#main {')));
+assert.match(mainRule, /background-image:[^;]*var\(--lz-grid-major\)/, 'the sheet draws the major grid');
+assert.match(mainRule, /background-size:[^;]*var\(--lz-grid-step\)/, 'the sheet uses the step tokens');
+assert.match(mainRule, /background-attachment:\s*local/, 'the grid scrolls with the paper, not behind it');
+assert.ok(!/#[0-9a-f]{3,8}|rgba?\(/i.test(mainRule), 'the grid rule holds no raw colour');
+
+assert.match(stripComments(read('ui/screens.css')),
+  /@media print \{[\s\S]*#main \{\s*background: none;?\s*\}/,
+  'print drops the grid');
+
+console.log('grid: 64/256 blueprint on the scrolling column, tokenised per theme, print-safe.');
+
+// ------------------------------------------------------- 8. offline shell truth
 const assetList = sw.slice(sw.indexOf('const ASSETS = ['), sw.indexOf('];', sw.indexOf('const ASSETS = [')));
 for (const layer of SHEETS) {
   assert.ok(assetList.includes(layer.replace('index.html', '')), `service worker precaches ${layer}`);
@@ -163,7 +194,7 @@ for (const missing of ['ios.css', 'liquid-glass.css', 'liquidglass-init.js', 've
 }
 assert.ok(sw.includes(`const CACHE = '${version.sw}'`), 'cache name matches version.json');
 assert.ok(html.includes(`data-sl-build="${version.build}"`), 'build marker matches version.json');
-assert.equal(version.build, '10.0');
+assert.equal(version.build, '10.1');
 
 assert.ok(exists('docs/ui-system.md'), 'the layer documents how to extend it');
 

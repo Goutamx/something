@@ -49,6 +49,8 @@
   --lz-row: 52px;          /* ruled list row — comfortable, not compact */
   --lz-gutter: 40px;       /* page margin at laptop */
   --lz-maxw: 1240px;
+  --lz-grid-step: 64px;        /* paper grid, minor line */
+  --lz-grid-major-step: 256px; /* every fourth line is laid heavier */
 
   /* ---- edges ------------------------------------------------------------ */
   --lz-r-sm: 2px;
@@ -71,6 +73,11 @@
   --lz-panel: #131312;
   --lz-panel-2: #181816;
   --lz-inset: #0a0a09;
+
+  /* Paper grid — the blueprint behind every screen. Ink at low alpha, so the
+     sheet reads as ruled stock rather than as a diagram. */
+  --lz-grid-minor: rgba(244, 242, 233, 0.062);
+  --lz-grid-major: rgba(244, 242, 233, 0.13);
 
   --lz-ink: #f4f2e9;
   --lz-ink-2: #bdb9ac;
@@ -117,6 +124,10 @@
   --lz-panel-2: #f7f4e8;
   --lz-inset: #eeeade;
 
+  /* Ink on cream needs roughly 1.5x the alpha to carry the same weight. */
+  --lz-grid-minor: rgba(21, 20, 15, 0.10);
+  --lz-grid-major: rgba(21, 20, 15, 0.19);
+
   --lz-ink: #15140f;
   --lz-ink-2: #4a4838;
   --lz-ink-3: #6b6853;
@@ -159,6 +170,8 @@
     --lz-rule-strong: rgba(244, 242, 233, 0.60);
     --lz-ink-3: #cfcbba;
     --lz-ink-4: #b9b5a6;
+    --lz-grid-minor: rgba(244, 242, 233, 0.11);
+    --lz-grid-major: rgba(244, 242, 233, 0.20);
   }
   [data-theme='light'] {
     --lz-rule: rgba(21, 20, 15, 0.52);
@@ -166,6 +179,8 @@
     --lz-rule-strong: rgba(21, 20, 15, 0.78);
     --lz-ink-3: #3d3b2c;
     --lz-ink-4: #45432f;
+    --lz-grid-minor: rgba(21, 20, 15, 0.16);
+    --lz-grid-major: rgba(21, 20, 15, 0.28);
   }
 }
 

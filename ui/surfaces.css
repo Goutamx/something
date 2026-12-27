@@ -44,8 +44,23 @@ body {
 }
 
 /* =============================================================== page shell */
+/* The sheet itself: a 64 px blueprint with a heavier line every 256 px.
+   It lives on the scrolling column, so the grid moves with the paper instead
+   of sitting still behind it. Panels are opaque, so no line ever crosses a row
+   of text. Print drops it. */
 #main {
-  background: var(--lz-bg);
+  background-color: var(--lz-bg);
+  background-image:
+    linear-gradient(var(--lz-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lz-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--lz-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lz-grid-minor) 1px, transparent 1px);
+  background-size:
+    var(--lz-grid-major-step) var(--lz-grid-major-step),
+    var(--lz-grid-major-step) var(--lz-grid-major-step),
+    var(--lz-grid-step) var(--lz-grid-step),
+    var(--lz-grid-step) var(--lz-grid-step);
+  background-attachment: local;
 }
 
 .main-header {

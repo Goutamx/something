@@ -2,7 +2,7 @@
 
 Black paper, yellow ink. A register, not a dashboard.
 
-This document describes the visual language the app shipped in build **10.0**.
+This document describes the visual language the app ships in build **10.1**.
 It replaced the 9.0 matte-glass system wholesale: nothing from that language
 survives — not a blur, not a gradient, not a specular rim. The design was chosen
 from seven concept renders (`design-options/`); the one picked is
@@ -10,7 +10,7 @@ from seven concept renders (`design-options/`); the one picked is
 
 ---
 
-## 1. The five rules
+## 1. The six rules
 
 1. **No glass.** Not one `backdrop-filter`. Depth comes from hairlines and
    spacing, the way a printed register gets depth from ruled lines.
@@ -23,6 +23,8 @@ from seven concept renders (`design-options/`); the one picked is
    circular dials.
 5. **Rows are ruled, not boxed. Panels are outlined, not shadowed.** Only a
    dialog leaves the paper, and it may carry one soft shadow.
+6. **The paper has a grain.** One blueprint — 64px, heavier every 256px — sits
+   under the page chrome and under nothing else. See *The paper grid* below.
 
 ---
 
@@ -80,6 +82,33 @@ h3 19 · h2 24 · figure 34 · hero figure 42
 `4 / 8 / 12 / 16 / 24 / 32 / 44 / 64`. Row height **52px** (56px on phones) —
 comfortable, deliberately not the 34px terminal row. Gutter 40px (24px ≤1179,
 16px ≤700). Radii 2 / 3 / 4px. Hairline = 1px.
+
+### The paper grid
+
+Every screen sits on one blueprint: **64px** lines with a heavier line every
+**256px**, drawn as four `linear-gradient` layers on `#main` and nothing else.
+
+| Token | Dark | Light |
+| --- | --- | --- |
+| `--lz-grid-minor` | `rgba(244,242,233,.062)` | `rgba(21,20,15,.10)` |
+| `--lz-grid-major` | `rgba(244,242,233,.13)` | `rgba(21,20,15,.19)` |
+| `--lz-grid-step` | `64px` | `64px` |
+| `--lz-grid-major-step` | `256px` | `256px` |
+
+Three rules make it safe:
+
+1. **It is page chrome, never surface.** The layers live on `#main` only, and
+   every panel is opaque — so a grid line can never cross a row of text. If a
+   future surface is made translucent, the grid will show through it: don't.
+2. **`background-attachment: local`.** The grid is on the column that scrolls,
+   so it travels with the paper instead of standing still behind it.
+3. **Print drops it** (`@media print { #main { background: none } }`), and
+   `forced-colors: active` discards background images for free. Under
+   `prefers-contrast: more` the two tokens step up to `.11/.20` (dark) and
+   `.16/.28` (light).
+
+The step values are the whole pattern: change `--lz-grid-step` and the sheet
+re-rules itself. Anything denser than 32px shimmers on a scaled display.
 
 ---
 

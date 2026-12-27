@@ -1661,6 +1661,9 @@
     background: #fff;
     color: #000;
   }
+  #main {
+    background: none;
+  }
   .card, .todo-column, .l5c-hero {
     border: 1px solid #999;
   }
