@@ -1,0 +1,643 @@
+/* ============================================================================
+   StudyLeague — Ledger · components
+   Controls are ruled objects. A button is a small printed tag; a field is a
+   ruled slot; a checkbox is a square that gets a yellow mark.
+   ========================================================================== */
+
+/* ================================================================= buttons */
+.btn,
+.view-btn,
+.icon-btn,
+.focus-btn,
+.preset,
+.seg-btn,
+.sn-tab,
+.league-sort-btn,
+.todo-add-btn,
+.sl-send,
+.save-notes-btn,
+.sn-upload,
+.v2-chip {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--lz-ink);
+  border: var(--lz-hair) solid var(--lz-rule-strong);
+  border-radius: var(--lz-r-sm);
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--lz-dur) var(--lz-ease),
+              border-color var(--lz-dur) var(--lz-ease),
+              color var(--lz-dur) var(--lz-ease);
+}
+
+.btn:hover,
+.view-btn:hover,
+.icon-btn:hover,
+.preset:hover,
+.seg-btn:hover,
+.sn-tab:hover,
+.league-sort-btn:hover {
+  background: var(--lz-hover);
+  border-color: var(--lz-ink-3);
+}
+
+.btn:active,
+.icon-btn:active {
+  background: var(--lz-press);
+}
+
+/* The primary set is deliberately tiny: yellow is a highlighter, so it may
+   only appear where the student is meant to act next. */
+.btn.primary,
+.todo-add-btn,
+.sl-send,
+.save-notes-btn,
+.sn-upload,
+#regSave,
+#startPauseBtn,
+#startPauseBtn.is-running {
+  background: var(--lz-yellow);
+  border-color: var(--lz-yellow);
+  color: var(--lz-yellow-ink);
+  font-weight: 700;
+}
+
+.btn.primary:hover,
+.todo-add-btn:hover,
+.sl-send:hover,
+.save-notes-btn:hover,
+.sn-upload:hover,
+#regSave:hover,
+#startPauseBtn:hover {
+  background: var(--lz-yellow-hi);
+  border-color: var(--lz-yellow-hi);
+}
+
+.btn.primary:active,
+.todo-add-btn:active,
+.sl-send:active {
+  background: var(--lz-yellow);
+  filter: brightness(0.94);
+}
+
+/* destructive stays quiet until you point at it */
+.btn.danger,
+.leave-league,
+.icon-btn.danger {
+  color: var(--lz-danger);
+  border-color: color-mix(in srgb, var(--lz-danger) 42%, transparent);
+}
+
+.btn.danger:hover,
+.leave-league:hover,
+.icon-btn.danger:hover {
+  background: var(--lz-danger-fill);
+  border-color: var(--lz-danger);
+}
+
+.btn[disabled],
+.btn:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+button[disabled] {
+  opacity: var(--lz-disabled);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.icon-btn {
+  width: 38px;
+  padding: 0;
+}
+
+.close-btn {
+  background: transparent;
+  border: var(--lz-hair) solid transparent;
+  color: var(--lz-ink-3);
+  border-radius: var(--lz-r-sm);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  width: 34px;
+  height: 34px;
+}
+.close-btn:hover {
+  color: var(--lz-ink);
+  border-color: var(--lz-rule-strong);
+}
+
+/* ================================================================== fields */
+.input,
+select.input,
+textarea.input,
+.todo-input-row input,
+.notes-textarea,
+.sn-search,
+.sn-sort,
+.focus-target-input,
+.cnum input,
+.settings-row input[type='text'],
+.settings-row input[type='number'],
+.settings-row input[type='tel'],
+.settings-row input[type='date'],
+.sl-msgr-composer textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--lz-inset);
+  color: var(--lz-ink);
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  height: 40px;
+  padding: 0 12px;
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-sm);
+  transition: border-color var(--lz-dur) var(--lz-ease),
+              box-shadow var(--lz-dur) var(--lz-ease);
+}
+
+textarea.input,
+.notes-textarea,
+.sl-msgr-composer textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.input::placeholder,
+.todo-input-row input::placeholder,
+.notes-textarea::placeholder,
+.sn-search::placeholder,
+.sl-msgr-composer textarea::placeholder {
+  color: var(--lz-ink-4);
+}
+
+.input:hover,
+.todo-input-row input:hover {
+  border-color: var(--lz-ink-3);
+}
+
+.input:focus,
+select.input:focus,
+textarea.input:focus,
+.todo-input-row input:focus,
+.notes-textarea:focus,
+.sn-search:focus {
+  outline: none;
+  border-color: var(--lz-yellow);
+  box-shadow: 0 0 0 3px var(--lz-yellow-dim);
+}
+
+/* custom dropdown / date triggers behave like the native fields */
+/* the top-bar proxies keep no chrome of their own (the UA paints buttons) */
+.v2-brand-actions :is(button, .v2-icon-btn, .v2-theme-proxy, .v2-inbox-proxy) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.v2-brand-actions :is(button, .v2-icon-btn, .v2-theme-proxy, .v2-inbox-proxy):hover {
+  background: var(--lz-hover);
+  color: var(--lz-ink);
+}
+
+.cselect-btn,
+.cdate-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  background: var(--lz-inset);
+  color: var(--lz-ink);
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--lz-dur) var(--lz-ease),
+              box-shadow var(--lz-dur) var(--lz-ease);
+}
+
+.cselect-btn:hover,
+.cdate-btn:hover {
+  border-color: var(--lz-ink-3);
+}
+
+.cselect-btn:focus-visible,
+.cdate-btn:focus-visible,
+.cselect-btn[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--lz-yellow);
+  box-shadow: 0 0 0 3px var(--lz-yellow-dim);
+}
+
+.cselect-btn::after {
+  content: '';
+  -webkit-mask: none;
+  mask: none;
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  background: none;
+}
+
+.cselect-menu,
+.ccal {
+  background: var(--lz-panel);
+  border: var(--lz-hair) solid var(--lz-rule-strong);
+  border-radius: var(--lz-r-sm);
+  box-shadow: none;
+  padding: 4px;
+  z-index: 60;
+}
+
+.cselect-opt {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  color: var(--lz-ink-2);
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cselect-opt:hover,
+.cselect-opt:focus-visible {
+  background: var(--lz-hover);
+  color: var(--lz-ink);
+  outline: none;
+}
+
+.cselect-opt.is-selected {
+  background: var(--lz-inset);
+  color: var(--lz-ink);
+  box-shadow: inset 2px 0 0 var(--lz-yellow);
+}
+
+.cnum input {
+  font-family: var(--lz-mono);
+  font-size: 13px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.cnum-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  background: transparent;
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: 2px;
+  color: var(--lz-ink-2);
+  font-family: var(--lz-mono);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cnum-btn:hover {
+  border-color: var(--lz-rule-strong);
+  color: var(--lz-ink);
+}
+
+/* card headings speak the register label voice */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--lz-mono);
+  font-size: var(--lz-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lz-ink-3);
+}
+
+.card-title :is(span, i)[class*='material'] {
+  text-transform: none;
+  font-size: 13px;
+  color: var(--lz-ink-4);
+}
+
+/* native select: a drawn chevron, not a system arrow */
+select.input,
+.sn-sort {
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) calc(50% - 2px),
+    calc(100% - 12px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* ============================================================== checkboxes */
+input[type='checkbox'],
+input[type='radio'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin: 0;
+  background: transparent;
+  border: var(--lz-hair) solid var(--lz-rule-strong);
+  border-radius: var(--lz-r-sm);
+  cursor: pointer;
+  position: relative;
+  transition: background-color var(--lz-dur) var(--lz-ease),
+              border-color var(--lz-dur) var(--lz-ease);
+}
+
+input[type='radio'] {
+  border-radius: 50%;
+}
+
+input[type='checkbox']:hover,
+input[type='radio']:hover {
+  border-color: var(--lz-ink);
+}
+
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  background: var(--lz-yellow);
+  border-color: var(--lz-yellow);
+}
+
+input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--lz-yellow-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+
+input[type='radio']:checked::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--lz-yellow-ink);
+}
+
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid var(--lz-focus);
+  outline-offset: 2px;
+}
+
+/* ============================================================= segmented */
+.seg-group,
+.v2-tabs,
+.sn-tabs,
+.league-sort,
+.session-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--lz-hair) solid var(--lz-rule);
+  border-radius: 0;
+}
+
+.seg-group .seg-btn,
+.v2-tabs .seg-btn,
+.league-sort .league-sort-btn,
+.sn-tabs .sn-tab,
+.session-tabs .seg-btn {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--lz-ink-3);
+  font-size: var(--lz-fs-label);
+  font-weight: 600;
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  margin-bottom: -1px;
+}
+
+.seg-group .seg-btn:hover,
+.league-sort .league-sort-btn:hover,
+.sn-tabs .sn-tab:hover {
+  color: var(--lz-ink);
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--lz-rule-strong);
+}
+
+.seg-group .seg-btn.is-active,
+.seg-group .seg-btn.active,
+.v2-tabs .seg-btn.is-active,
+.v2-tabs .seg-btn.active,
+.league-sort .league-sort-btn.is-active,
+.league-sort .league-sort-btn.active,
+.league-sort .league-sort-btn[aria-pressed='true'],
+.sn-tabs .sn-tab.is-active,
+.sn-tabs .sn-tab.active,
+.session-tabs .seg-btn.is-active {
+  color: var(--lz-accent-text);
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--lz-yellow);
+}
+
+.sn-tabs:empty {
+  display: none;
+}
+
+/* ================================================================== chips
+   A chip is a stamped mark, not a bubble: square, tracked, tiny.             */
+.v2-chip,
+.chip,
+.league-status,
+.badge,
+.todo-stat,
+.pill,
+.sl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  background: transparent;
+  color: var(--lz-ink-2);
+  font-family: var(--lz-mono);
+  font-size: var(--lz-fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-stat {
+  border-color: var(--lz-rule-strong);
+  color: var(--lz-ink);
+}
+
+/* status never relies on colour alone */
+.league-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  height: auto;
+  padding: 4px 0;
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--lz-ink-2);
+}
+.league-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  background: var(--lz-ink-3);
+}
+.league-status.ok {
+  color: var(--lz-ok);
+}
+.league-status.ok::before {
+  background: var(--lz-ok);
+}
+.league-status.err {
+  color: var(--lz-danger);
+}
+.league-status.err::before {
+  background: var(--lz-danger);
+}
+.league-status.warn {
+  color: var(--lz-warn);
+}
+.league-status.warn::before {
+  background: var(--lz-warn);
+}
+
+/* ============================================================== progress */
+.progress-container,
+.progress-track {
+  height: 3px;
+  background: var(--lz-rule-soft);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--lz-yellow);
+  border-radius: 0;
+  transition: width var(--lz-dur) linear;
+}
+
+/* ================================================================ tables */
+.table-wrap,
+.league-table-wrap {
+  overflow-x: auto;
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  background: var(--lz-panel);
+}
+
+/* ======================================================== empty / loading */
+.todo-empty,
+.sl-empty,
+.sl-rail-empty,
+.welcome-message,
+.empty-state,
+.v2-muted-note,
+.v2-muted {
+  color: var(--lz-ink-3);
+}
+
+.todo-empty,
+.sl-empty,
+.welcome-message,
+.empty-state {
+  background: transparent;
+  border: var(--lz-hair) dashed var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  color: var(--lz-ink-3);
+  font-size: var(--lz-fs-sm);
+  text-align: center;
+}
+
+.skeleton,
+.sl-skel {
+  background: var(--lz-hover);
+  border-radius: 0;
+}
+
+/* =================================================================== lead */
+.lz-label {
+  display: block;
+  font-family: var(--lz-mono);
+  font-size: var(--lz-fs-label);
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  color: var(--lz-ink-3);
+}
+
+.lz-figure {
+  font-family: var(--lz-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--lz-fs-fig);
+  line-height: 1.05;
+  color: var(--lz-ink);
+  letter-spacing: -0.02em;
+}
+
+/* A dotted leader between a label and its value — the signature of a register. */
+.lz-leader {
+  flex: 1 1 auto;
+  min-width: 16px;
+  align-self: center;
+  border-bottom: var(--lz-hair) dotted var(--lz-rule);
+  margin: 0 10px;
+  transform: translateY(-2px);
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyLeague UI 10.0 — Ledger</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --paper: #0c0c0b;
+    --panel: #131312;
+    --ink: #f4f2e9;
+    --ink-2: #bdb9ac;
+    --ink-3: #928e81;
+    --rule: rgba(244, 242, 233, .16);
+    --yellow: #f2c319;
+    --on-yellow: #14130b;
+    --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 44px 28px 80px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.6 var(--sans);
+  }
+  main { max-width: 1180px; margin: 0 auto; }
+  .eyebrow {
+    font: 500 10.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 10px; }
+  p.lede { color: var(--ink-2); margin: 0 0 36px; max-width: 72ch; }
+  h2 {
+    font: 500 10.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 44px 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h2 span { color: var(--ink-3); }
+  .pair, .grid2, .grid3 {
+    display: grid;
+    gap: 16px;
+    margin: 16px 0 8px;
+  }
+  .pair, .grid2 { grid-template-columns: 1fr 1fr; }
+  .grid3 { grid-template-columns: repeat(3, 1fr); }
+  figure { margin: 0; }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--panel);
+  }
+  figcaption {
+    font: 10.5px/1.5 var(--mono);
+    letter-spacing: .04em;
+    color: var(--ink-3);
+    margin-top: 8px;
+  }
+  figcaption b { color: var(--ink); font-weight: 500; }
+  code { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+  ul { color: var(--ink-3); }
+  .note {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--yellow);
+    padding: 14px 18px;
+    margin: 24px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  @media (max-width: 860px) { .pair, .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">StudyLeague · build 10.0 · ledger</div>
+  <h1>Black paper, yellow ink</h1>
+  <p class="lede">
+    Every capture below is the real application, seeded as a class-12 humanities student, served
+    from the repository root in headless Chromium 131. The visual layer is five ordered stylesheets
+    and nothing else — no blur, no translucency, no gradient. Rationale, tokens and measured
+    contrast are in <code>docs/ui-system.md</code>.
+  </p>
+
+  <h2>Home <span>— dark, 1366</span></h2>
+  <img src="after/dark-overview-1366.jpg" alt="Home route, dark theme, 1366px" loading="lazy" style="width:100%;border:1px solid var(--rule);border-radius:2px">
+
+  <h2>Home <span>— light, 1366</span></h2>
+  <img src="after/light-overview-1366.jpg" alt="Home route, light theme, 1366px" loading="lazy" style="width:100%;border:1px solid var(--rule);border-radius:2px">
+
+  <h2>Routes <span>— dark, 1366</span></h2>
+  <div class="pair">
+    <figure><img src="after/dark-subjects-1366.jpg" alt="Subjects route, dark" loading="lazy">
+      <figcaption><b>Subjects</b><span> · outlined cards, mono percentages</span></figcaption></figure>
+    <figure><img src="after/dark-focus-1366.jpg" alt="Focus route, dark" loading="lazy">
+      <figcaption><b>Focus &amp; time</b><span> · one instrument, ledger steppers</span></figcaption></figure>
+    <figure><img src="after/dark-exams-1366.jpg" alt="Exams route, dark" loading="lazy">
+      <figcaption><b>Exams</b><span> · planner fields match the native inputs</span></figcaption></figure>
+    <figure><img src="after/dark-league-1366.jpg" alt="Leaderboard route, dark" loading="lazy">
+      <figcaption><b>Leaderboard</b><span> · opt-in panel, no colour spectacle</span></figcaption></figure>
+  </div>
+
+  <h2>Light theme, other routes</h2>
+  <div class="pair">
+    <figure><img src="after/light-subjects-1366.jpg" alt="Subjects route, light" loading="lazy">
+      <figcaption><b>Subjects</b><span> · yellow only fills</span></figcaption></figure>
+    <figure><img src="after/light-focus-1366.jpg" alt="Focus route, light" loading="lazy">
+      <figcaption><b>Focus</b><span> · paper stock, black ink</span></figcaption></figure>
+  </div>
+
+  <h2>Responsive <span>— home at four widths</span></h2>
+  <div class="pair">
+    <figure><img src="responsive/dark-overview-1518.jpg" alt="Home at 1518px" loading="lazy">
+      <figcaption><b>1518</b><span> · wide desktop</span></figcaption></figure>
+    <figure><img src="responsive/dark-overview-1138.jpg" alt="Home at 1138px" loading="lazy">
+      <figcaption><b>1138</b><span> · tablet landscape, dock becomes a tab row</span></figcaption></figure>
+    <figure><img src="responsive/dark-overview-768.jpg" alt="Home at 768px" loading="lazy">
+      <figcaption><b>768</b><span> · 2×2 band, 2×2 quick strip</span></figcaption></figure>
+    <figure><img src="responsive/dark-overview-390.jpg" alt="Home at 390px" loading="lazy">
+      <figcaption><b>390</b><span> · band becomes a ruled list</span></figcaption></figure>
+  </div>
+
+  <h2>Overlays and states</h2>
+  <div class="grid3">
+    <figure><img src="states/dark-settings-1366.jpg" alt="Settings dialog, dark" loading="lazy">
+      <figcaption><b>Settings</b><span> · a document, one column, scrolls</span></figcaption></figure>
+    <figure><img src="states/light-settings-1366.jpg" alt="Settings dialog, light" loading="lazy">
+      <figcaption><b>Settings, light</b><span> · opaque paper, no inner frame</span></figcaption></figure>
+    <figure><img src="states/dark-community-1366.jpg" alt="Community menu, dark" loading="lazy">
+      <figcaption><b>Community menu</b><span> · opaque panel over the page</span></figcaption></figure>
+  </div>
+
+  <div class="note">
+    Material Symbols does not resolve offline in this sandbox, so icon glyphs appear as empty
+    boxes in these captures; on a device with the font they render. Everything else — type,
+    rules, figures, stamps, spacing — is exactly what the app draws.
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,354 @@
+/* ============================================================================
+   StudyLeague — Ledger · surfaces
+   Which element is which kind of surface. Five kinds, no exceptions:
+
+     page     — the black paper. No card, no shadow.
+     panel    — an outlined register block: 1px rule, flat fill, 2px corners.
+     inset    — a field or well: darker than the panel, 1px rule.
+     row      — a ruled line inside a register. Separation by rule, not border.
+     dialog   — a sheet or menu: opaque panel, heavier rule, sits above all.
+
+   There is no glass in this language: not one backdrop-filter declaration.
+   Depth is made of hairlines, spacing and type weight.
+   ========================================================================== */
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--lz-bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--lz-bg);
+  color: var(--lz-ink);
+  font-family: var(--lz-font);
+  font-size: var(--lz-fs-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--lz-yellow);
+  color: var(--lz-yellow-ink);
+}
+
+/* A hairline everything can inherit. `border` shorthand inherits currentColor,
+   so every bordered surface names its colour explicitly. */
+:where(.card, .panel, .todo-column, .focus-card, .exam-card, .settings-card,
+  .league-card, .note-card, .activity-item, .subject-card, .v2-subject,
+  .v2-quick-card, .l5c-hero, .insights-card, .history-item) {
+  border-color: var(--lz-rule);
+}
+
+/* =============================================================== page shell */
+/* The sheet itself: a 64 px blueprint with a heavier line every 256 px.
+   It lives on the scrolling column, so the grid moves with the paper instead
+   of sitting still behind it. Panels are opaque, so no line ever crosses a row
+   of text. Print drops it. */
+#main {
+  background-color: var(--lz-bg);
+  background-image:
+    linear-gradient(var(--lz-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lz-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--lz-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lz-grid-minor) 1px, transparent 1px);
+  background-size:
+    var(--lz-grid-major-step) var(--lz-grid-major-step),
+    var(--lz-grid-major-step) var(--lz-grid-major-step),
+    var(--lz-grid-step) var(--lz-grid-step),
+    var(--lz-grid-step) var(--lz-grid-step);
+  background-attachment: local;
+}
+
+.main-header {
+  background: none;
+  border: 0;
+  border-bottom: var(--lz-hair) solid var(--lz-rule);
+  box-shadow: none;
+  padding: 26px var(--lz-gutter) 18px !important;
+  max-width: none;
+}
+
+.main-header h1 {
+  font-family: var(--lz-font);
+  font-size: clamp(22px, 2vw, 27px) !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--lz-ink);
+  margin: 6px 0 0;
+}
+
+.main-header p,
+.main-header .subtitle {
+  color: var(--lz-ink-3);
+  font-size: var(--lz-fs-sm);
+  margin-top: 8px;
+}
+
+.content-area {
+  padding: 26px var(--lz-gutter) 40px !important;
+  max-width: none;
+}
+
+/* the eyebrow above every route title: "STUDY · HOME" */
+.v2-eyebrow,
+.main-header .eyebrow,
+.eyebrow {
+  font-family: var(--lz-mono);
+  font-size: var(--lz-fs-label);
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  color: var(--lz-ink-3);
+}
+
+/* Rule between stacks of register blocks. */
+.section-title,
+h2.section-title {
+  font-size: var(--lz-fs-label);
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  color: var(--lz-ink-3);
+  font-weight: 600;
+}
+
+/* ================================================================== panels */
+.card,
+.todo-column,
+.focus-card,
+.exam-card,
+.settings-card,
+.league-card,
+.insights-card,
+.note-card,
+.subject-card,
+.v2-subject,
+.history-item {
+  background: var(--lz-panel);
+  border: var(--lz-hair) solid var(--lz-rule);
+  border-radius: var(--lz-r-sm);
+  box-shadow: none;
+}
+
+/* Nothing inside a panel gets its own panel. */
+.card .card,
+.todo-column .card,
+.settings-card .card,
+.focus-card .card {
+  background: transparent;
+  border: 0;
+}
+
+/* ============================================================ the hero band
+   The old hero was a card with a ring. The ledger's hero is a ruled band of
+   cells: label, figure, rule. No radius beyond 2px, no shadow.              */
+.l5c-hero {
+  background: var(--lz-panel);
+  border: var(--lz-hair) solid var(--lz-rule-strong);
+  border-radius: var(--lz-r-sm);
+  box-shadow: none;
+  padding: 0 !important;
+  margin-bottom: var(--lz-5);
+  display: grid !important;
+  grid-template-columns: minmax(280px, 1.6fr) repeat(3, minmax(120px, 1fr));
+  align-items: stretch;
+  gap: 0;
+}
+
+/* ================================================================== dialogs */
+.modal,
+.app-modal {
+  background: var(--lz-scrim);
+}
+
+.modal-content,
+.settings-content,
+.dialog,
+.v2-sheet {
+  background: var(--lz-panel);
+  border: var(--lz-hair) solid var(--lz-rule-strong);
+  border-radius: var(--lz-r-sm);
+  box-shadow: var(--lz-shadow-dialog);
+  color: var(--lz-ink);
+}
+
+[data-theme='light'] .modal-content,
+[data-theme='light'] .settings-content,
+[data-theme='light'] .dialog {
+  box-shadow: var(--lz-shadow-dialog);
+}
+
+.modal-content .close-btn,
+.settings-content .close-btn {
+  color: var(--lz-ink-3);
+}
+
+/* menus, popovers, dropdowns: same paper as a dialog, never translucent */
+.v2-community-menu,
+.popover,
+.cselect-menu,
+.cselect-panel,
+.focus-target-menu,
+.sl-exam-picker-panel,
+.sl-msgr-menu,
+.ccal {
+  background: var(--lz-panel) !important;
+  border: var(--lz-hair) solid var(--lz-rule-strong) !important;
+  border-radius: var(--lz-r-sm) !important;
+  box-shadow: var(--lz-shadow-pop) !important;
+  color: var(--lz-ink);
+}
+
+/* ==================================================================== dock
+   A full-width bar, not a floating pill: it belongs to the page the way a
+   footer rule does. One hairline on top, no radius.                          */
+#sidebar.v2-navigation-dock {
+  position: fixed !important;
+  z-index: 100;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  height: var(--lz-dock-h) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 var(--lz-gutter) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  background: var(--lz-panel) !important;
+  border: 0 !important;
+  border-top: var(--lz-hair) solid var(--lz-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* the compact top bar keeps a hairline and no fill of its own */
+.v2-topbar {
+  background: var(--lz-bg);
+  border-bottom: var(--lz-hair) solid var(--lz-rule);
+  box-shadow: none;
+}
+
+/* Content always ends above the bar, never under it. */
+@media (max-width: 700px) {
+  #main {
+    height: calc(100dvh - 58px - var(--lz-dock-h)) !important;
+    max-height: calc(100dvh - 58px - var(--lz-dock-h)) !important;
+  }
+}
+@media (min-width: 701px) and (max-width: 1179px) {
+  #main {
+    height: calc(100dvh - 70px - var(--lz-dock-h)) !important;
+    max-height: calc(100dvh - 70px - var(--lz-dock-h)) !important;
+  }
+}
+@media (min-width: 1180px) {
+  #main {
+    height: calc(100dvh - var(--lz-dock-h)) !important;
+    max-height: calc(100dvh - var(--lz-dock-h)) !important;
+  }
+  .content-area {
+    padding-bottom: 32px !important;
+  }
+}
+
+/* ================================================================= tables */
+.league-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--lz-fs-sm);
+}
+
+.league-table th {
+  font-size: var(--lz-fs-label);
+  letter-spacing: var(--lz-track-label);
+  text-transform: uppercase;
+  color: var(--lz-ink-3);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: var(--lz-hair) solid var(--lz-rule-strong);
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+.league-table td {
+  border-bottom: var(--lz-hair) solid var(--lz-rule-soft);
+  padding: 14px;
+  vertical-align: middle;
+}
+
+.league-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.league-table tbody tr:hover td {
+  background: var(--lz-hover);
+}
+
+/* numeric columns read as a ledger */
+.league-table td.num,
+.league-table th.num {
+  font-family: var(--lz-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ================================================================== scroll */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lz-rule-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--lz-rule-strong);
+  border-radius: 0;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ================================================================== states */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--lz-focus);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: no lifts, no transitions. Nothing else changes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Forced colours: hairlines must survive, fills must not swallow text. */
+@media (forced-colors: active) {
+  .card, .todo-column, .focus-card, .exam-card, .settings-card,
+  .league-card, .note-card, .subject-card, .l5c-hero, .modal-content,
+  .v2-community-menu, .popover {
+    border: 1px solid CanvasText;
+  }
+  #sidebar.v2-navigation-dock {
+    border-top: 1px solid CanvasText !important;
+  }
+  .btn.primary, .todo-add-btn, .sl-send {
+    border: 1px solid CanvasText !important;
+  }
+}
