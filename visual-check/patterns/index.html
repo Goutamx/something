@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern options — StudyLeague ledger</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --paper: #0c0c0b;
+    --panel: #131312;
+    --ink: #f4f2e9;
+    --ink-2: #bdb9ac;
+    --ink-3: #928e81;
+    --rule: rgba(244,242,233,.16);
+    --yellow: #f2c319;
+    --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 44px 28px 90px; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--sans); }
+  main { max-width: 1180px; margin: 0 auto; }
+  .eyebrow { font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+  h1 { font-size: 30px; letter-spacing: -.01em; margin: 0 0 10px; }
+  p.lede { color: var(--ink-2); margin: 0 0 8px; max-width: 74ch; }
+  p.lede.sub { color: var(--ink-3); font-size: 14px; }
+
+  .option {
+    border-top: 1px solid var(--rule);
+    padding: 26px 0 6px;
+    margin-top: 30px;
+  }
+  .opt-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .opt-key {
+    font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    background: var(--yellow); color: #14130b; padding: 5px 7px 4px; border-radius: 2px;
+  }
+  .opt-name { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+  .opt-verdict { font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-left: auto; }
+  .opt-verdict.pick { color: var(--yellow); }
+  .opt-desc { color: var(--ink-2); margin: 0 0 14px; max-width: 80ch; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pair.detail { margin-top: 10px; }
+  .pair.detail figcaption { opacity: .85; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 2px; }
+  figcaption { font: 10.5px/1.5 var(--mono); letter-spacing: .04em; color: var(--ink-3); margin-top: 6px; }
+  .spec {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 4px 14px;
+    font: 12px/1.7 var(--mono);
+    color: var(--ink-3);
+  }
+  .spec b { color: var(--ink); font-weight: 500; }
+  code { font-family: var(--mono); color: var(--ink); }
+  .note {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--yellow);
+    padding: 16px 20px;
+    margin: 34px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .note h2 { font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 10px; }
+  .note ul { margin: 8px 0 0; padding-left: 18px; }
+  @media (max-width: 860px) { .pair { grid-template-columns: 1fr; } .spec { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">StudyLeague · build 10.0 · pattern study</div>
+  <h1>Six ways to put a grid on the ledger</h1>
+  <p class="lede">
+    Every image below is the real Home screen, same data, same 1366 × 900 viewport — the only
+    difference is one injected rule set. The grid lives on the page chrome (header band, gutters,
+    gaps); panels stay opaque so nothing ever crosses a line of text. Light and dark use
+    separate alphas: ink-on-black needs roughly half the opacity that ink-on-cream does.
+  </p>
+  <p class="lede sub">Pick one, ask for a mix, or keep the page flat. Nothing is committed yet.</p>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">None</span>
+      <span class="opt-name">Flat paper — today's build</span>
+      <span class="opt-verdict">reference</span>
+    </div>
+    <p class="opt-desc">What ships right now: no texture at all. Included so the difference is honest.</p>
+    <div class="pair">
+      <figure><img src="baseline-dark.jpg" alt="Home, no pattern, dark" loading="lazy"><figcaption>dark</figcaption></figure>
+      <figure><img src="baseline-light.jpg" alt="Home, no pattern, light" loading="lazy"><figcaption>light</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="baseline-detail-dark.jpg" alt="Detail crop of the baseline pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="baseline-detail-light.jpg" alt="Detail crop of the baseline pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">A</span>
+      <span class="opt-name">Graph paper</span>
+      <span class="opt-verdict pick">safest bet</span>
+    </div>
+    <p class="opt-desc">
+      A 24 px fine grid with a heavier line every 120 px — the sheet a study plan is drawn on.
+      Reads as "school notebook" without adding a single colour.
+    </p>
+    <div class="pair">
+      <figure><img src="a-graph-dark.jpg" alt="Graph paper grid, dark" loading="lazy"><figcaption>dark · minor 4.2% / major 8.5%</figcaption></figure>
+      <figure><img src="a-graph-light.jpg" alt="Graph paper grid, light" loading="lazy"><figcaption>light · minor 7% / major 14%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="a-graph-detail-dark.jpg" alt="Detail crop of the a-graph pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="a-graph-detail-light.jpg" alt="Detail crop of the a-graph pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>4 background layers on <code>#main</code></span>
+      <b>Grain</b><span>busiest of the six at 100 % zoom; still under 10 % contrast</span>
+      <b>Worst case</b><span>on a real 4K display the 24 px grid can shimmer — the 120 px line carries it</span>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">B</span>
+      <span class="opt-name">Dot matrix</span>
+      <span class="opt-verdict">quietest</span>
+    </div>
+    <p class="opt-desc">
+      1.1 px dots on a 16 px pitch. No lines to collide with the hairlines already in the panels,
+      so it never reads as a second grid — just tooth in the paper.
+    </p>
+    <div class="pair">
+      <figure><img src="b-dots-dark.jpg" alt="Dot matrix, dark" loading="lazy"><figcaption>dark · 15%</figcaption></figure>
+      <figure><img src="b-dots-light.jpg" alt="Dot matrix, light" loading="lazy"><figcaption>light · 19%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="b-dots-detail-dark.jpg" alt="Detail crop of the b-dots pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="b-dots-detail-light.jpg" alt="Detail crop of the b-dots pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>1 radial layer on <code>#main</code></span>
+      <b>Grain</b><span>lowest — survives JPEG and screenshots, never fights text</span>
+      <b>Worst case</b><span>at 390 px the pitch is coarse relative to the column; drop to 14 px there</span>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">C</span>
+      <span class="opt-name">Ledger rulings</span>
+      <span class="opt-verdict">most on-brand</span>
+    </div>
+    <p class="opt-desc">
+      Horizontal baselines every 26 px plus one vertical margin rule at the 40 px gutter — an
+      accounting sheet, the thing the whole language is named after. Only one axis, so it stays calm.
+    </p>
+    <div class="pair">
+      <figure><img src="c-rules-dark.jpg" alt="Ledger rulings, dark" loading="lazy"><figcaption>dark · lines 5.5% / margin 10%</figcaption></figure>
+      <figure><img src="c-rules-light.jpg" alt="Ledger rulings, light" loading="lazy"><figcaption>light · lines 8.5% / margin 16%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="c-rules-detail-dark.jpg" alt="Detail crop of the c-rules pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="c-rules-detail-light.jpg" alt="Detail crop of the c-rules pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>1 repeating layer + 1 hard-stop layer</span>
+      <b>Grain</b><span>medium in the header, invisible behind panels</span>
+      <b>Worst case</b><span>the baselines will not line up with the 52 px rows — they read as paper, not as row guides, and must stay faint</span>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">D</span>
+      <span class="opt-name">Blueprint</span>
+      <span class="opt-verdict">most structural</span>
+    </div>
+    <p class="opt-desc">
+      64 px grid with a strong line every 256 px — engineering paper. The major lines imply
+      columns behind the layout without drawing any.
+    </p>
+    <div class="pair">
+      <figure><img src="d-blueprint-dark.jpg" alt="Blueprint grid, dark" loading="lazy"><figcaption>dark · minor 4.5% / major 10%</figcaption></figure>
+      <figure><img src="d-blueprint-light.jpg" alt="Blueprint grid, light" loading="lazy"><figcaption>light · minor 7.5% / major 16%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="d-blueprint-detail-dark.jpg" alt="Detail crop of the d-blueprint pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="d-blueprint-detail-light.jpg" alt="Detail crop of the d-blueprint pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>4 background layers on <code>#main</code></span>
+      <b>Grain</b><span>low frequency, high confidence — reads deliberate rather than decorative</span>
+      <b>Worst case</b><span>the 256 px majors can look like a misaligned container; keep them under ~11 %</span>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">E</span>
+      <span class="opt-name">Graph + hatched hero</span>
+      <span class="opt-verdict">most decorated</span>
+    </div>
+    <p class="opt-desc">
+      Option A, plus a 45° hairline hatch inside the hero cell only — so the lead figure sits on
+      a different texture from the three quiet statistics beside it.
+    </p>
+    <div class="pair">
+      <figure><img src="e-graph-hatch-dark.jpg" alt="Graph plus hatched hero, dark" loading="lazy"><figcaption>dark · hatch 5.5%</figcaption></figure>
+      <figure><img src="e-graph-hatch-light.jpg" alt="Graph plus hatched hero, light" loading="lazy"><figcaption>light · hatch 7.5%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="e-graph-hatch-detail-dark.jpg" alt="Detail crop of the e-graph-hatch pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="e-graph-hatch-detail-light.jpg" alt="Detail crop of the e-graph-hatch pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>A, plus 1 layer on <code>.lz-cell-lead</code></span>
+      <b>Grain</b><span>two textures on one screen — the most "designed", also the most to justify</span>
+      <b>Worst case</b><span>the hatch stops at the cell edge, so it must sit inside the ruled band exactly</span>
+    </div>
+  </div>
+
+  <div class="option">
+    <div class="opt-head">
+      <span class="opt-key">F</span>
+      <span class="opt-name">Band only</span>
+      <span class="opt-verdict pick">my recommendation</span>
+    </div>
+    <p class="opt-desc">
+      No texture on the page at all — a 24/96 px grid inside the hero band, one origin for all four
+      cells so the lines run straight through the dividers. The instrument reads as plotting paper;
+      everything below it stays black glass-free paper.
+    </p>
+    <div class="pair">
+      <figure><img src="f-band-grid-dark.jpg" alt="Grid inside the hero band only, dark" loading="lazy"><figcaption>dark · minor 3.8% / major 7.5%</figcaption></figure>
+      <figure><img src="f-band-grid-light.jpg" alt="Grid inside the hero band only, light" loading="lazy"><figcaption>light · minor 5.8% / major 11.5%</figcaption></figure>
+    </div>
+
+    <div class="pair detail">
+      <figure><img src="f-band-grid-detail-dark.jpg" alt="Detail crop of the f-band-grid pattern, dark" loading="lazy"><figcaption>detail · 3× · dark</figcaption></figure>
+      <figure><img src="f-band-grid-detail-light.jpg" alt="Detail crop of the f-band-grid pattern, light" loading="lazy"><figcaption>detail · 3× · light</figcaption></figure>
+    </div>
+    <div class="spec">
+      <b>Cost</b><span>4 layers on <code>.l5c-hero</code>, cells forced transparent</span>
+      <b>Grain</b><span>zero behind any body text — the grid never competes with a row</span>
+      <b>Worst case</b><span>the cells must give up their own background; the dividers then carry the band</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <h2>If you want my pick</h2>
+    <b>F</b> gives the screen a signature without putting texture behind a single to-do row. If you
+    want the whole sheet to feel like graph paper, <b>A</b> is the honest version of that and costs
+    nothing to fall back from. <b>C</b> is the most literal reading of "ledger" and the one I would
+    pair with F if you want both: rulings on the page, grid only in the band.
+    <ul>
+      <li>All six keep the rule that yellow is ink-side only — no pattern introduces a new colour.</li>
+      <li>Patterns are page chrome, so print, forced-colours and reduced-motion all ignore them.</li>
+      <li>Whatever is chosen gets tokens (<code>--lz-grid-line</code>, <code>--lz-grid-step</code>) and a line in <code>docs/ui-system.md</code>, not hard-coded rgba.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

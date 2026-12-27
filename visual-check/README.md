@@ -16,6 +16,7 @@ capture log. Open [`index.html`](index.html) for the gallery.
 | `after/` | 8 | every route in both themes at 1366 — the ledger in daily use |
 | `responsive/` | 6 | home at 1518 / 1138 / 768 / 390, dark, plus 768 and 390 in light |
 | `states/` | 3 | the settings document in both themes and the community menu |
+| `patterns/` | 14 + 14 | six candidate grids/patterns injected over the real Home screen, full view and a 3× detail crop, both themes — see `patterns/index.html` |
 
 The 9.0 `before/`, `preferences/` and old `states/` captures were deleted with the system
 they documented: they showed milky panels, white rim lines and a floating accent pill, none
