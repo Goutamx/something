@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-sl-build="9.0">
+<html lang="en" data-sl-build="10.0">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -328,16 +328,19 @@
 
     <div class="content-area">
         <div class="progress-section l5c-hero" id="l5cHero">
-            <div class="l5c-ring" id="heroRing"><span id="heroRingText">0%</span></div>
-            <div class="l5c-hero-center">
-                <div class="progress-text">
-                    <span id="progress-label">Select a subject to begin</span>
-                    <span class="progress-stats" id="progress-stats">0 of 0 completed</span>
-                </div>
+            <div class="lz-cell lz-cell-lead">
+                <span class="lz-label">Progress</span>
+                <div class="l5c-ring" id="heroRing"><span id="heroRingText">0%</span></div>
                 <div class="progress-container">
                     <div class="progress-bar" id="progressBar"></div>
                 </div>
-                <div class="l5c-hero-sub" id="heroSub">Your progress at a glance</div>
+                <div class="l5c-hero-center">
+                    <div class="progress-text">
+                        <span id="progress-label">Select a subject to begin</span>
+                        <span class="progress-stats" id="progress-stats">0 of 0 completed</span>
+                    </div>
+                    <div class="l5c-hero-sub" id="heroSub">Your progress at a glance</div>
+                </div>
             </div>
             <div class="l5c-hero-stats">
                 <div class="l5c-hero-stat"><b id="heroStat1">–</b><span id="heroStat1Label">day streak</span></div>
@@ -5791,7 +5794,11 @@ var LEAGUE_FIREBASE_CONFIG = {
         if (!streamEl || !box) return;
         var reg = getRegistration() || defaultRegistration();
         var stream = streamEl.value;
-        var all = (STREAMS[stream].subjects.concat(STREAMS[stream].optional)).filter(function(v,i,a){return a.indexOf(v)===i;});
+        /* a saved registration can carry a stream label from an older build; fall
+           back to the default instead of throwing and leaving the picker empty */
+        var cfg = STREAMS[stream];
+        if (!cfg) { stream = 'Humanities'; if (streamEl.value !== stream) streamEl.value = stream; cfg = STREAMS.Humanities; }
+        var all = (cfg.subjects.concat(cfg.optional)).filter(function(v,i,a){return a.indexOf(v)===i;});
         // only subjects the student actually saved come back ticked; changing
         // the stream starts from nothing instead of pre-selecting the stream's
         // whole default set (that used to add the defaults on top of their picks)

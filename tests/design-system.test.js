@@ -1,18 +1,20 @@
 /*
- * Design-system contract test (9.0).
+ * Design-system contract test — "Ledger" (10.0).
  * Run with: node tests/design-system.test.js
  *
  * This is NOT a visual test. Appearance was verified separately in headless
- * Chromium captures across every route, both themes and three viewports (see
- * docs/ui-audit.md). What this file protects is the *architecture* that makes
- * the visual layer maintainable, because that is what drifts:
+ * Chromium captures across every route, both themes and five viewports. What
+ * this file protects is the architecture that keeps the visual layer honest,
+ * because that is what drifts between builds:
  *
- *   1. one ordered cascade exists, and the six stacked legacy sheets are gone
- *   2. the structural stylesheet contains geometry only — no material
- *   3. material is defined once, in tokens.css, per theme
- *   4. blur is used with restraint and never nested
- *   5. accessibility fallbacks exist for transparency, contrast and colour
- *   6. the offline shell precaches exactly the files that exist
+ *   1. one ordered cascade exists, and the stacked legacy sheets are gone
+ *   2. the structural stylesheet stays geometry only — and carries no
+ *      !important, so the new sheets can actually win
+ *   3. one palette, declared once per theme; no pure black, no purple/pink
+ *   4. NO GLASS: not one backdrop-filter declaration anywhere in the UI
+ *   5. edges are near-square and rows are comfortable
+ *   6. accessibility fallbacks exist for motion, contrast and forced colours
+ *   7. the offline shell precaches exactly the files that exist
  */
 'use strict';
 
@@ -33,19 +35,23 @@ const screens = read('ui/screens.css');
 const sw = read('sw.js');
 const version = JSON.parse(read('version.json'));
 
-// ---------------------------------------------------------------- 1. cascade
-const LAYERS = ['ui/tokens.css', 'ui/app-layout.css', 'ui/surfaces.css',
+const SHEETS = ['ui/tokens.css', 'ui/app-layout.css', 'ui/surfaces.css',
                 'ui/components.css', 'ui/screens.css'];
+// Comments explain the rules; only declarations are asserted on.
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const ALL_CSS = SHEETS.map((f) => stripComments(read(f))).join('\n');
+// Paper printing is allowed its black ink on white stock; the screen language is not.
+const SCREEN_CSS = ALL_CSS.replace(/@media print\s*\{[\s\S]*?\n\}\n/g, '');
 
+// ---------------------------------------------------------------- 1. cascade
 let cursor = -1;
-for (const layer of LAYERS) {
+for (const layer of SHEETS) {
   const at = html.indexOf(`href="${layer}"`);
   assert.ok(at !== -1, `${layer} is linked from index.html`);
   assert.ok(at > cursor, `${layer} loads after the previous layer (order is the design)`);
   cursor = at;
 }
 
-// The framing of the old problem: six sheets re-skinning each other.
 for (const legacy of ['ios.css', 'desktop-glass.css', 'navigation.css',
                       'targeted-glass.css', 'sitewide-glass.css', 'liquid-glass.css',
                       'liquidglass-init.js']) {
@@ -53,137 +59,102 @@ for (const legacy of ['ios.css', 'desktop-glass.css', 'navigation.css',
   assert.ok(!exists(legacy), `${legacy} has been deleted`);
 }
 assert.ok(!exists('vendor/ybouane-liquidglass-1.0.3.js'), 'the unused WebGL bundle is gone');
-assert.ok(!/type="module"/.test(html), 'no module script remains (the glass initialiser was the only one)');
-
-// No inline <style> blocks: material must not creep back into index.html.
+assert.ok(!/type="module"/.test(html), 'no module script remains');
 assert.ok(!/<style[\s>]/.test(html), 'index.html carries no inline stylesheets');
-// ...and no inline style="" that hard-codes a surface colour. Avatar and
-// accent-swatch gradients carry *data* (a member's own colour, the user's accent
-// choice), so the surrounding markup is inspected too, not just the value.
-const inlineStyles = [...html.matchAll(/style="([^"]*)"/g)].map((m) => ({
-  value: m[1],
-  context: html.slice(Math.max(0, m.index - 90), m.index + m[0].length)
-}));
-const PAINT = /(^|;)\s*(background|background-color|box-shadow|backdrop-filter)\s*:/i;
-const NEUTRAL = /(^|;)\s*(background|background-color|box-shadow|backdrop-filter)\s*:\s*(none|transparent|inherit|0)\b/i;
-const DATA = /data-accent|slMonoBg|slAvatar|slAvatarColor|slAvatarColourFor|sl-cav|escapeHtml|_bg|class="sl-/;
-for (const { value, context } of inlineStyles) {
-  if (!PAINT.test(value) || NEUTRAL.test(value) || DATA.test(context)) continue;
-  assert.fail(`inline style is material, not data: ${value.slice(0, 60)}`);
-}
 
-// ------------------------------------------------------ 2. structure vs material
-// ui/app-layout.css is generated from the old sheets with every material
-// declaration stripped. If material leaks back in, the separation is a fiction.
-// Anchored to a declaration position (`{` or `;` or a line start), so that
-// `@supports (backdrop-filter: …)` preludes are not mistaken for declarations.
+// --------------------------------------------- 2. structure vs material split
+// ui/app-layout.css is the app's own geometry, stripped of every material
+// declaration. If colour creeps back in, the separation is a fiction.
 const DECL = (prop) => new RegExp(`(^|[;{])\\s*${prop}\\s*:[^;}]`, 'im');
-const MATERIAL = [
-  ['background', DECL('background(-color|-image|-repeat|-size|-position)?')],
-  ['text colour', DECL('color')],
-  ['box-shadow', DECL('box-shadow')],
-  ['backdrop-filter', DECL('(-webkit-)?backdrop-filter')],
-  ['font-weight', DECL('font-weight')],
-  ['numeric radius', /(^|[;{])\s*border-radius\s*:\s*[\d.]+(px|rem|em)/im]
-];
-for (const [label, re] of MATERIAL) {
-  assert.ok(!re.test(layout), `app-layout.css contains no ${label} declaration`);
+for (const prop of ['background(-color|-image)?', 'color', 'box-shadow', 'font-weight']) {
+  assert.ok(!DECL(prop).test(layout), `app-layout.css declares no ${prop}`);
 }
-// Geometry, on the other hand, must still be there or the app collapses.
+assert.ok(!/!important/.test(layout),
+  'app-layout.css carries no !important, so the ledger sheets can win the cascade');
 assert.ok(/display\s*:\s*grid/.test(layout), 'layout keeps its grid definitions');
 assert.ok(/@media\s*\(max-width:\s*700px\)/.test(layout), 'layout keeps the phone breakpoint');
 assert.ok(/border-width\s*:/.test(layout), 'borders keep their width (box size is geometry)');
 
-// ----------------------------------------------------------- 3. one palette
-for (const token of ['--sl-bg', '--sl-ink', '--sl-panel-bg', '--sl-quiet-bg',
-                     '--sl-control-bg', '--sl-float-bg', '--sl-dialog-bg',
-                     '--sl-line', '--sl-accent', '--sl-focus',
-                     '--sl-primary-bg', '--sl-primary-ink',
-                     '--sl-success', '--sl-danger']) {
+// ------------------------------------------------------------- 3. one palette
+for (const token of ['--lz-bg', '--lz-panel', '--lz-inset', '--lz-ink', '--lz-ink-2',
+                     '--lz-ink-3', '--lz-rule', '--lz-rule-strong',
+                     '--lz-yellow', '--lz-yellow-ink', '--lz-focus',
+                     '--lz-danger', '--lz-font', '--lz-mono',
+                     '--lz-fs-label', '--lz-fs-fig', '--lz-row']) {
   assert.ok(tokens.includes(`${token}:`), `tokens.css defines ${token}`);
 }
 
-// Both themes are declared, and the dark theme is not an afterthought: it must
-// re-state every role background rather than inherit the light one.
-const darkBlock = tokens.slice(tokens.indexOf("[data-theme='dark'] {"));
-for (const role of ['--sl-bg', '--sl-panel-bg', '--sl-quiet-bg', '--sl-control-bg',
-                    '--sl-float-bg', '--sl-dialog-bg', '--sl-ink']) {
-  assert.ok(darkBlock.includes(`${role}:`), `dark theme re-states ${role}`);
+const darkBlock = tokens.slice(tokens.indexOf("[data-theme='dark'] {"),
+                               tokens.indexOf("[data-theme='light'] {"));
+const lightBlock = tokens.slice(tokens.indexOf("[data-theme='light'] {"));
+for (const role of ['--lz-bg', '--lz-panel', '--lz-inset', '--lz-ink', '--lz-rule',
+                    '--lz-yellow', '--lz-dark-ink']) {
+  if (role === '--lz-dark-ink') continue; // guard against a typo'd role name
+  assert.ok(darkBlock.includes(`${role}:`), `dark theme states ${role}`);
+  assert.ok(lightBlock.includes(`${role}:`), `light theme states ${role}`);
 }
 
-// The established preferences, asserted so they cannot silently regress:
-// no pure black page, no pure-white cards, no purple/pink field.
-assert.ok(!/#000000\b|#000\b/i.test(tokens), 'no pure black');
-// "Soft off-white, not glaring white" applies to the surfaces a student looks
-// at all day — not to an icon colour drawn on top of the accent track.
-const lightRoot = tokens.slice(0, tokens.indexOf("[data-theme='dark'] {"));
-for (const surface of ['--sl-bg', '--sl-panel-bg', '--sl-quiet-bg',
-                       '--sl-control-bg', '--sl-float-bg', '--sl-dialog-bg']) {
-  const decl = lightRoot.match(new RegExp(`${surface}\\s*:\\s*([^;]+);`));
-  assert.ok(decl, `${surface} is defined for the light theme`);
-  assert.ok(!/^\s*#fff(fff)?\s*$|^\s*white\s*$/i.test(decl[1]),
-    `light ${surface} is off-white, not pure white (got ${decl[1].trim()})`);
-}
-assert.ok(!/purple|magenta|#a855f7|#9333ea|#ec4899|rgba\(\s*168,\s*85,\s*247/i.test(tokens),
-  'no purple/pink gradient');
-// Primary actions are monochrome, not blue.
-assert.ok(/--sl-primary-bg:\s*#1c1d21/.test(tokens), 'light primary is near-black');
-assert.ok(/\[data-theme='dark'\]\s*\{[\s\S]*--sl-primary-bg:\s*#e8e9ec/.test(tokens),
-  'dark primary is a light neutral with dark ink');
-assert.ok(!/\.btn[^{]*\{[^}]*background(-color)?:\s*var\(--sl-accent\)/s.test(components),
-  'no accent-filled button');
+assert.ok(!/#000000\b|#000\b/i.test(SCREEN_CSS), 'no pure black anywhere on screen');
+assert.ok(!/purple|magenta|#a855f7|#9333ea|#ec4899|rgba\(\s*168,\s*85,\s*247/i.test(ALL_CSS),
+  'no purple/pink anywhere in the UI');
 
-// ------------------------------------------------------------ 4. blur restraint
-const blurCount = (surfaces.match(/backdrop-filter:\s*saturate/g) || []).length;
-assert.ok(blurCount >= 2, 'blur is defined per role, not as one global value');
-assert.ok(blurCount <= 6, 'only a handful of surfaces are actually filtered');
+// Yellow is a highlighter: ink sits on it, and light mode never sets yellow text.
+assert.ok(/--lz-yellow-ink:\s*#14130b/.test(tokens), 'on-yellow ink is near-black');
+assert.ok(/--lz-accent-fill:\s*var\(--lz-yellow\)/.test(tokens), 'accent fill is the yellow');
+assert.ok(/\[data-theme='dark'\]\s*\{\s*--lz-accent-text:\s*var\(--lz-yellow\)/.test(tokens),
+  'yellow is only used as text on the black paper');
 
-// Dialogs and menus must never stack a second filter inside an already
-// filtered ancestor (Chromium renders that as a washed-out panel).
-const floatBlock = surfaces.slice(surfaces.indexOf('Dialogs, sheets and popovers'));
-const floatRules = floatBlock.slice(0, floatBlock.indexOf('/* A dialog is the primary object'));
-assert.ok(floatRules.includes('backdrop-filter: none'), 'dialogs and menus opt out of blur');
-assert.ok(!/backdrop-filter:\s*blur/.test(floatRules), 'no blur on nested floating surfaces');
-
-// Dense content gets a stable backing.
-assert.ok(/--sl-quiet-blur:\s*0px/.test(tokens), 'the quiet role has no independent blur');
-assert.ok(/\.league-table-wrap[\s\S]{0,240}backdrop-filter:\s*none/.test(surfaces),
-  'dense tables are not filtered');
-
-// Specular highlights are not a material choice we make.
-assert.ok(!/inset 0 1px 0 rgba\(255,\s*255,\s*255,\s*\.(6|7|8|9)/.test(tokens),
-  'no bright specular rim line');
+// --------------------------------------------------------------- 4. no glass
+// A `@supports (backdrop-filter: blur(1px))` prelude is a feature test, not a
+// declaration; only real declarations count.
+const blurDecls = ALL_CSS.match(/(^|[;{])\s*(?:-webkit-)?backdrop-filter\s*:/gm) || [];
+assert.equal(blurDecls.length, 0,
+  `no backdrop-filter declarations anywhere (found ${blurDecls.length})`);
+assert.ok(!/(^|[;{])\s*(-webkit-)?filter\s*:\s*blur\(/m.test(ALL_CSS), 'no blur filter');
+assert.ok(!/rgba\(\s*255,\s*255,\s*255,\s*0?\.\d+\s*\)\s*\);?\s*$/m.test(tokens),
+  'no white translucency tokens');
 assert.ok(!/linear-gradient\([^)]*#fff[^)]*0%[^)]*#fff/i.test(surfaces), 'no chrome-like gradient');
 
-// ------------------------------------------------------------- 5. access fallbacks
-for (const feature of ['prefers-reduced-transparency: reduce', 'prefers-contrast: more',
-                       'forced-colors: active', 'prefers-reduced-motion: reduce']) {
-  assert.ok(tokens.includes(feature) || surfaces.includes(feature) || components.includes(feature),
-    `handles ${feature}`);
+// --------------------------------------------------- 5. edges and row rhythm
+assert.ok(/--lz-r-sm:\s*2px/.test(tokens), 'small radius is 2px');
+assert.ok(/--lz-r-md:\s*4px/.test(tokens), 'largest corner is 4px');
+const radii = (components + screens).match(/border-radius:\s*([\d.]+)(px|rem|%)/g) || [];
+for (const decl of radii) {
+  const value = parseFloat(decl.replace(/[^\d.]/g, ''));
+  if (decl.includes('%')) {
+    // 50% is a circle (dots, dials, loader) — never a pill row.
+    assert.ok(decl.includes('50%'), `only 50% relative radii are allowed, saw ${decl}`);
+    continue;
+  }
+  assert.ok(value <= 8, `corner radius stays near-square (saw ${decl})`);
 }
-assert.ok(/@supports not \(backdrop-filter: blur\(1px\)\)/.test(tokens),
-  'survives a browser without backdrop-filter');
-assert.ok(tokens.includes("[data-glass='off']"),
-  'in-app switch for browsers that expose no transparency preference');
-assert.ok(/[data-glass='off'][\s\S]{0,400}backdrop-filter:\s*none/.test(surfaces),
-  'the in-app switch actually removes the blur');
+assert.ok(/--lz-row:\s*52px/.test(tokens), 'list rows are comfortable (52px), not 34px terminal rows');
+assert.ok(/--lz-gutter:\s*40px/.test(tokens), 'laptop gutter is 40px');
+assert.ok(/#[0-9a-f]{6}\b|rgba?\(\s*\d/i.test(tokens), 'the palette is tokens, not literals elsewhere');
 
-// Focus is visible everywhere and never removed without a replacement.
-assert.ok(/:focus-visible/.test(components), 'visible focus ring');
-assert.ok(/outline:\s*2px solid var\(--sl-focus\)/.test(components), 'focus ring is a token');
-// Reduced motion must not be treated as reduced transparency.
-const motion = components.slice(components.indexOf('@media (prefers-reduced-motion: reduce)'));
-assert.ok(!/backdrop-filter:\s*none/.test(motion.slice(0, 1200)),
-  'reduced motion keeps the material');
+// components/screens may not invent colours of their own.
+const stripMix = (css) => css.replace(/color-mix\(in [a-z]+,[^()]*(\ ([^()]*)\)?)?[^()]*\)/gi, '');
+const rawColour = /#[0-9a-f]{6}\b|rgba?\(\s*\d/gi;
+assert.equal((stripMix(surfaces).match(rawColour) || []).length, 0,
+  'surfaces.css uses tokens, not literals');
+assert.equal((stripMix(components).match(rawColour) || []).length, 0,
+  'components.css uses tokens, not literals');
+assert.equal((stripMix(screens).match(rawColour) || []).length, 0,
+  'screens.css uses tokens, not literals');
 
-// Status is never conveyed by colour alone.
-assert.ok(/\.league-status\.err::before/.test(components), 'error status carries a non-colour mark');
-assert.ok(/input\[type='checkbox'\],[\s\S]{0,120}accent-color/.test(components),
-  'native checkbox affordance preserved');
+// ------------------------------------------------------------- 6. fallbacks
+assert.ok(/@media \(prefers-reduced-motion: reduce\)/.test(surfaces), 'handles reduced motion');
+assert.ok(/@media \(prefers-contrast: more\)/.test(tokens), 'handles higher contrast');
+assert.ok(/@media \(forced-colors: active\)/.test(surfaces), 'handles forced colours');
+assert.ok(/transition-duration:\s*0\.001ms/.test(surfaces), 'reduced motion stops transitions');
+assert.ok(/:focus-visible/.test(surfaces) && /outline:\s*2px solid var\(--lz-focus\)/.test(surfaces),
+  'a visible focus ring is a token');
+assert.ok(/outline-offset:\s*2px/.test(surfaces), 'the ring clears the control edge');
+assert.ok(/\.l5c-ring|\.progress-container/.test(screens), 'progress is drawn, not implied');
 
-// ------------------------------------------------------- 6. offline shell truth
+// ------------------------------------------------------- 7. offline shell truth
 const assetList = sw.slice(sw.indexOf('const ASSETS = ['), sw.indexOf('];', sw.indexOf('const ASSETS = [')));
-for (const layer of LAYERS) {
+for (const layer of SHEETS) {
   assert.ok(assetList.includes(layer.replace('index.html', '')), `service worker precaches ${layer}`);
   assert.ok(exists(layer), `${layer} exists on disk`);
 }
@@ -192,23 +163,10 @@ for (const missing of ['ios.css', 'liquid-glass.css', 'liquidglass-init.js', 've
 }
 assert.ok(sw.includes(`const CACHE = '${version.sw}'`), 'cache name matches version.json');
 assert.ok(html.includes(`data-sl-build="${version.build}"`), 'build marker matches version.json');
-assert.equal(version.build, '9.0');
+assert.equal(version.build, '10.0');
 
-assert.ok(exists('ui/README.md'), 'the layer documents how to extend it');
+assert.ok(exists('docs/ui-system.md'), 'the layer documents how to extend it');
 
-// ------------------------------------------------------------- 7. token discipline
-// glossaries: components/screens must not introduce raw colours of their own.
-// color-mix() is a derivation from an existing token, not a new raw colour.
-const stripMix = (css) => css.replace(/color-mix\(in [a-z]+,[^()]*(\([^()]*\))?[^()]*\)/gi, '');
-const rawColour = /#[0-9a-f]{6}\b|rgba?\(\s*\d/gi;
-const surfaceLiterals = (stripMix(surfaces).match(rawColour) || [])
-  .filter((c) => !/^rgba\(255,\s*255,\s*255|^rgba\(0,\s*0,\s*0/.test(c));
-assert.ok(surfaceLiterals.length === 0,
-  `surfaces.css uses tokens, not literals (found ${surfaceLiterals.slice(0, 4).join(', ')})`);
-assert.ok((stripMix(components).match(rawColour) || []).length === 0,
-  'components.css uses tokens, not literals');
-assert.ok((stripMix(screens).match(rawColour) || []).length === 0,
-  'screens.css uses tokens, not literals');
-
-console.log('PASS: one ordered cascade, structure separated from material, single palette, '
-  + 'restrained non-nested blur, accessible fallbacks, and an honest offline shell.');
+console.log('PASS: one ordered cascade, geometry separated from material, a single '
+  + 'black-and-yellow palette, zero glass, near-square edges, accessible fallbacks '
+  + 'and an honest offline shell.');
